@@ -44,12 +44,33 @@ export interface NotifyAsyncResult {
     status?: number;
 }
 
+/** digest 合队发信档位（调用契约；槽位/早报时刻由 notify-worker 解释） */
+export const DIGEST_SCHEDULE_IDS = ['30m', '1h', '4h', '1d'] as const;
+export type DigestScheduleId = (typeof DIGEST_SCHEDULE_IDS)[number];
+
+/** Admin / 列表展示用短文案；非发信策略 */
+export const DIGEST_SCHEDULE_LABELS: Record<DigestScheduleId, string> = {
+    '30m': '30 分钟',
+    '1h': '1 小时',
+    '4h': '4 小时',
+    '1d': '1 天',
+};
+
+export function isDigestScheduleId(raw: unknown): raw is DigestScheduleId {
+    return typeof raw === 'string' && (DIGEST_SCHEDULE_IDS as readonly string[]).includes(raw);
+}
+
 export interface DigestItemBase {
     ruleId: string;
     subjectPrefix: string;
     to: string;
     itemDedupKey?: string;
     source?: string;
+    /**
+     * 合队发信档位；省略时 notify 按 30m。
+     * 仅契约 id；何时 flush 由 notify-worker 决定。
+     */
+    digestSchedule?: DigestScheduleId;
     /**
      * digest 合窗附件引用（r2Key 和/或 href；禁止 contentBase64）。
      * notify：有 r2Key 则水合 MIME；仅 href 则打进正文。
@@ -168,7 +189,7 @@ export async function sendNotify(
 
 /**
  * 异步 digest 入队：单条 DigestItem 进入 notify-outbound Queue，
- * 由 notify-worker 在 30 分钟窗口内按 ruleId+to 合并后发送。
+ * 由 notify-worker 按条目 digestSchedule（缺省 30m）合窗后按 ruleId+to 合并发送。
  */
 export async function sendNotifyAsync(
     notify: Fetcher | undefined,
