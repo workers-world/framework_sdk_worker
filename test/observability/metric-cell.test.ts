@@ -1,12 +1,27 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+    buildSlowTraceQuery,
     cellsFromCalculations,
     compareHintOf,
+    filterSlowComplexTraces,
     groupsFromCountCalculation,
     invocationIdsFromTelemetry,
     isNoisyErrorBurstMessage,
+    matchesSlowComplexTrace,
+    parseTraceSummaries,
+    pickTraceExemplars,
     waitHintOf,
 } from '../../src/observability/metric-cell.js';
+
+const FIXTURE = JSON.parse(
+    readFileSync(
+        join(dirname(fileURLToPath(import.meta.url)), 'fixtures/traces-summary.platform.json'),
+        'utf8',
+    ),
+) as unknown;
 
 describe('metric-cell', () => {
     it('joins platform calculation groups into cells', () => {
@@ -76,5 +91,81 @@ describe('metric-cell', () => {
                 5,
             ),
         ).toEqual(['abc']);
+    });
+
+    it('parses platform trace summaries without counting span trees', () => {
+        const rows = parseTraceSummaries(FIXTURE);
+        expect(rows).toHaveLength(4);
+        expect(rows[0]).toMatchObject({
+            traceId: 'trace-complex-slow',
+            spans: 18,
+            traceDurationMs: 2400,
+        });
+        expect(rows.some((r) => r.invocationId === 'inv-and-hit')).toBe(true);
+    });
+
+    it('AND filters on platform spans + duration', () => {
+        const rows = parseTraceSummaries(FIXTURE);
+        const hit = filterSlowComplexTraces(rows, { minDurationMs: 800, minSpans: 12 });
+        expect(hit.map((r) => r.traceId).sort()).toEqual(
+            ['trace-and-hit', 'trace-complex-slow'].sort(),
+        );
+        const slowLeaf = rows.find((r) => r.traceId === 'trace-slow-leaf');
+        const chattyFast = rows.find((r) => r.traceId === 'trace-chatty-fast');
+        expect(slowLeaf).toBeDefined();
+        expect(chattyFast).toBeDefined();
+        if (!slowLeaf || !chattyFast) {
+            return;
+        }
+        expect(
+            matchesSlowComplexTrace(slowLeaf, {
+                minDurationMs: 800,
+                minSpans: 12,
+            }),
+        ).toBe(false);
+        expect(
+            matchesSlowComplexTrace(chattyFast, {
+                minDurationMs: 800,
+                minSpans: 12,
+            }),
+        ).toBe(false);
+    });
+
+    it('pickTraceExemplars prefers complex then backfills slow leaf', () => {
+        const rows = parseTraceSummaries(FIXTURE);
+        const picked = pickTraceExemplars(rows, {
+            minDurationMs: 800,
+            minSpans: 12,
+            limit: 3,
+        });
+        expect(picked.map((r) => r.traceId)).toEqual([
+            'trace-complex-slow',
+            'trace-and-hit',
+            'trace-slow-leaf',
+        ]);
+    });
+
+    it('buildSlowTraceQuery can AND platform duration/spans filters', () => {
+        const body = buildSlowTraceQuery({
+            fromMs: 1,
+            toMs: 2,
+            script: 'notify-worker',
+            minDurationMs: 800,
+            minSpans: 12,
+            limit: 8,
+            queryId: 'opt-slow-trace',
+        });
+        expect(body.view).toBe('traces');
+        const params = body.parameters as {
+            filters: Array<{ key: string; value: string | number }>;
+            orderBy: { value: string };
+        };
+        expect(params.orderBy.value).toBe('traceDurationMs');
+        expect(params.filters).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ key: 'traceDurationMs', value: 800 }),
+                expect.objectContaining({ key: 'spans', value: 12 }),
+            ]),
+        );
     });
 });

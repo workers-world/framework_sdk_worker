@@ -1,0 +1,47 @@
+{
+  "_comment": "Locked to Cloudflare Telemetry Query API view=traces summary shape (spans + traceDurationMs). Do not invent span-tree counts.",
+  "traces": [
+    {
+      "rootSpanName": "fetch",
+      "rootTransactionName": "GET /v1/send",
+      "service": ["notify-worker"],
+      "spans": 18,
+      "traceDurationMs": 2400,
+      "traceEndMs": 1700002400,
+      "traceId": "trace-complex-slow",
+      "traceStartMs": 1700000000,
+      "errors": []
+    },
+    {
+      "rootSpanName": "fetch",
+      "rootTransactionName": "GET /v1/send",
+      "service": ["notify-worker"],
+      "spans": 3,
+      "traceDurationMs": 2100,
+      "traceEndMs": 1700002100,
+      "traceId": "trace-slow-leaf",
+      "traceStartMs": 1700000000
+    },
+    {
+      "rootSpanName": "fetch",
+      "rootTransactionName": "GET /health",
+      "service": ["notify-worker"],
+      "spans": 20,
+      "traceDurationMs": 120,
+      "traceEndMs": 1700000120,
+      "traceId": "trace-chatty-fast",
+      "traceStartMs": 1700000000
+    },
+    {
+      "rootSpanName": "scheduled",
+      "rootTransactionName": "cron",
+      "service": ["orchestrator-worker", "sch1"],
+      "spans": 14,
+      "traceDurationMs": 950,
+      "traceId": "trace-and-hit",
+      "traceStartMs": 1700000000,
+      "traceEndMs": 1700000950,
+      "invocationId": "inv-and-hit"
+    }
+  ]
+}
