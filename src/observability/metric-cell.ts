@@ -125,22 +125,48 @@ export function buildErrorBurstCalculationsQuery(input: {
     };
 }
 
+/** 平台 view=traces 摘要字段（官方 Telemetry Query API；勿自算 span 树） */
+export const TRACE_DURATION_KEY = 'traceDurationMs';
+export const TRACE_SPANS_KEY = 'spans';
+
+export interface TraceSummary {
+    traceId: string;
+    spans: number;
+    traceDurationMs: number;
+    rootSpanName?: string;
+    rootTransactionName?: string;
+    service?: string[];
+    errors?: string[];
+    /** 平台可能附带的 hop；与 invocationIdsFromTelemetry 兼容 */
+    invocationId?: string;
+    requestId?: string;
+}
+
 export function buildSlowTraceQuery(input: {
     fromMs: number;
     toMs: number;
-    script: string;
+    script?: string;
     path?: string;
     pathKey?: string;
     limit?: number;
+    /** 平台摘要 duration 地板；写入 filter（键不稳时仍靠响应侧 filterSlowComplexTraces） */
+    minDurationMs?: number;
+    /** 平台摘要 spans 地板 */
+    minSpans?: number;
+    /** 是否尝试在 query 上 AND duration/spans filter（默认 true） */
+    applyPlatformFilters?: boolean;
+    queryId?: string;
+    orderBy?: string;
 }): Record<string, unknown> {
-    const filters: Array<Record<string, string>> = [
-        {
+    const filters: Array<Record<string, string | number>> = [];
+    if (input.script) {
+        filters.push({
             key: DEFAULT_SCRIPT_KEY,
             operation: 'eq',
             type: 'string',
             value: input.script,
-        },
-    ];
+        });
+    }
     if (input.path) {
         filters.push({
             key: input.pathKey?.trim() || DEFAULT_PATH_KEY,
@@ -149,8 +175,25 @@ export function buildSlowTraceQuery(input: {
             value: input.path,
         });
     }
+    const applyPlatform = input.applyPlatformFilters !== false;
+    if (applyPlatform && input.minDurationMs != null && input.minDurationMs > 0) {
+        filters.push({
+            key: TRACE_DURATION_KEY,
+            operation: 'gte',
+            type: 'number',
+            value: input.minDurationMs,
+        });
+    }
+    if (applyPlatform && input.minSpans != null && input.minSpans > 0) {
+        filters.push({
+            key: TRACE_SPANS_KEY,
+            operation: 'gte',
+            type: 'number',
+            value: input.minSpans,
+        });
+    }
     return {
-        queryId: 'opt-latency-traces',
+        queryId: input.queryId ?? 'opt-latency-traces',
         view: 'traces',
         limit: input.limit ?? 5,
         timeframe: { from: input.fromMs, to: input.toMs },
@@ -158,9 +201,136 @@ export function buildSlowTraceQuery(input: {
             datasets: [],
             filterCombination: 'and',
             filters,
-            orderBy: { value: DEFAULT_WALL_KEY, order: 'desc' },
+            orderBy: {
+                value: input.orderBy?.trim() || TRACE_DURATION_KEY,
+                order: 'desc',
+            },
         },
     };
+}
+
+function asFiniteNumber(value: unknown): number | undefined {
+    const n = typeof value === 'number' ? value : Number(value);
+    if (!Number.isFinite(n)) {
+        return undefined;
+    }
+    return n;
+}
+
+function asNonEmptyString(value: unknown): string | undefined {
+    if (typeof value !== 'string') {
+        return undefined;
+    }
+    const trimmed = value.trim();
+    return trimmed ? trimmed : undefined;
+}
+
+/** 从 view=traces 响应解析平台摘要（读 spans / traceDurationMs，不 walk 树） */
+export function parseTraceSummaries(result: unknown): TraceSummary[] {
+    const root =
+        result && typeof result === 'object' ? (result as Record<string, unknown>) : undefined;
+    const list = Array.isArray(root?.traces) ? root.traces : Array.isArray(result) ? result : [];
+    const out: TraceSummary[] = [];
+    for (const item of list) {
+        if (!item || typeof item !== 'object') {
+            continue;
+        }
+        const rec = item as Record<string, unknown>;
+        const spans = asFiniteNumber(rec.spans);
+        const duration = asFiniteNumber(rec.traceDurationMs) ?? asFiniteNumber(rec.traceDuration);
+        const traceId =
+            asNonEmptyString(rec.traceId) ??
+            asNonEmptyString(rec.invocationId) ??
+            asNonEmptyString(rec.requestId);
+        if (spans == null || duration == null || !traceId) {
+            continue;
+        }
+        const service = Array.isArray(rec.service)
+            ? rec.service.filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+            : undefined;
+        const errors = Array.isArray(rec.errors)
+            ? rec.errors.filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+            : undefined;
+        out.push({
+            traceId,
+            spans,
+            traceDurationMs: duration,
+            ...(asNonEmptyString(rec.rootSpanName)
+                ? { rootSpanName: asNonEmptyString(rec.rootSpanName) }
+                : {}),
+            ...(asNonEmptyString(rec.rootTransactionName)
+                ? { rootTransactionName: asNonEmptyString(rec.rootTransactionName) }
+                : {}),
+            ...(service && service.length > 0 ? { service } : {}),
+            ...(errors && errors.length > 0 ? { errors } : {}),
+            ...(asNonEmptyString(rec.invocationId)
+                ? { invocationId: asNonEmptyString(rec.invocationId) }
+                : {}),
+            ...(asNonEmptyString(rec.requestId)
+                ? { requestId: asNonEmptyString(rec.requestId) }
+                : {}),
+        });
+    }
+    return out;
+}
+
+/** AND：耗时高且 span 多（平台字段） */
+export function matchesSlowComplexTrace(
+    summary: TraceSummary,
+    input: { minDurationMs: number; minSpans: number },
+): boolean {
+    return summary.traceDurationMs >= input.minDurationMs && summary.spans >= input.minSpans;
+}
+
+export function filterSlowComplexTraces(
+    summaries: TraceSummary[],
+    input: { minDurationMs: number; minSpans: number; limit?: number },
+): TraceSummary[] {
+    const filtered = summaries.filter((s) => matchesSlowComplexTrace(s, input));
+    filtered.sort((a, b) => {
+        if (b.traceDurationMs !== a.traceDurationMs) {
+            return b.traceDurationMs - a.traceDurationMs;
+        }
+        return b.spans - a.spans;
+    });
+    if (input.limit != null && input.limit > 0) {
+        return filtered.slice(0, input.limit);
+    }
+    return filtered;
+}
+
+/**
+ * 日报 exemplar：优先 AND 命中；不足时回填 duration 最高（允许 spans 低），避免只剩空格。
+ */
+export function pickTraceExemplars(
+    summaries: TraceSummary[],
+    input: { minDurationMs: number; minSpans: number; limit: number },
+): TraceSummary[] {
+    const limit = Math.max(1, input.limit);
+    const complex = filterSlowComplexTraces(summaries, {
+        minDurationMs: input.minDurationMs,
+        minSpans: input.minSpans,
+        limit,
+    });
+    if (complex.length >= limit) {
+        return complex;
+    }
+    const seen = new Set(complex.map((t) => t.traceId));
+    const byDuration = [...summaries].sort((a, b) => b.traceDurationMs - a.traceDurationMs);
+    for (const row of byDuration) {
+        if (complex.length >= limit) {
+            break;
+        }
+        if (seen.has(row.traceId)) {
+            continue;
+        }
+        if (row.traceDurationMs < input.minDurationMs) {
+            continue;
+        }
+        seen.add(row.traceId);
+        complex.push(row);
+    }
+    return complex;
 }
 
 function groupKey(groups: CalculationAggregate['groups']): string {

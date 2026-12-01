@@ -8,6 +8,7 @@
 import {
     buildOpsErrorIntake,
     buildOptLatencyDigestIntake,
+    buildOptSlowTraceIntake,
     buildQualityClusterIntake,
     buildQualityLogDigestIntake,
 } from './builders.js';
@@ -68,6 +69,13 @@ export function intakePlatformAssembleOptLatencyDigest(
     input: Parameters<typeof buildOptLatencyDigestIntake>[0],
 ): IntakeEvent {
     return buildOptLatencyDigestIntake(input);
+}
+
+/** platform：慢链路（平台 traces 摘要 AND） */
+export function intakePlatformAssembleOptSlowTrace(
+    input: Parameters<typeof buildOptSlowTraceIntake>[0],
+): IntakeEvent {
+    return buildOptSlowTraceIntake(input);
 }
 
 /** platform：tal1 未捕获异常 */

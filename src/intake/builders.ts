@@ -1,10 +1,15 @@
 import { hashString, type LogFields, normalizeError, sanitizeForLog } from '../ops-error.js';
 import { shanghaiIsoString, shanghaiYmdDash } from '../time.js';
-import { buildIntakeDedupKey } from './dedup-key.js';
+import {
+    buildIntakeDedupKey,
+    joinIntakeDedupKeyParts,
+    normalizeIntakeDedupSegment,
+} from './dedup-key.js';
 import { buildObservabilityRefBlock, type IntakeHopMeta } from './hop-meta.js';
 import {
     INTAKE_KIND_OPS_ERROR,
     INTAKE_KIND_OPT_LATENCY_DIGEST,
+    INTAKE_KIND_OPT_SLOW_TRACE,
     INTAKE_KIND_QUALITY_ARTIFACT,
     INTAKE_KIND_QUALITY_CLUSTER,
     INTAKE_KIND_QUALITY_LOG_DIGEST,
@@ -341,6 +346,57 @@ export function buildOptLatencyDigestIntake(input: {
         title: truncate(`优化延迟日报 ${input.date}`, 120),
         summary: truncate(
             input.summary ?? `Observability calculations Top-N · cells=${cellCount ?? 0}`,
+            500,
+        ),
+        severity: input.severity ?? 'info',
+        occurredAt: input.occurredAt ?? shanghaiIsoString(),
+        payload: input.payloadEnvelope as unknown as Record<string, unknown>,
+        links: input.links,
+    };
+}
+
+/** opt.slow_trace：script+path+小时去重（平台 spans + duration AND） */
+export function buildOptSlowTraceDedupKey(input: {
+    script: string;
+    path?: string;
+    hourKey: string;
+}): string {
+    const script = normalizeIntakeDedupSegment(input.script) || 'unknown';
+    const path = normalizeIntakeDedupSegment(input.path || '-') || '-';
+    const hour = normalizeIntakeDedupSegment(input.hourKey) || 'hour';
+    return joinIntakeDedupKeyParts(INTAKE_KIND_OPT_SLOW_TRACE, script, path, hour);
+}
+
+export function buildOptSlowTraceIntake(input: {
+    script: string;
+    path?: string;
+    hourKey: string;
+    payloadEnvelope: IntakePayloadEnvelope;
+    producer?: string;
+    severity?: IntakeSeverity;
+    occurredAt?: string;
+    summary?: string;
+    links?: IntakeLink[];
+    dedupKey?: string;
+}): IntakeEvent {
+    const pathLabel = input.path?.trim() || '-';
+    return {
+        schemaVersion: 1,
+        kind: INTAKE_KIND_OPT_SLOW_TRACE,
+        dedupKey:
+            input.dedupKey?.trim() ||
+            buildOptSlowTraceDedupKey({
+                script: input.script,
+                path: input.path,
+                hourKey: input.hourKey,
+            }),
+        source: {
+            producer: input.producer ?? 'orchestrator-worker',
+            worker: input.script.trim() || 'orchestrator-worker',
+        },
+        title: truncate(`慢链路 ${input.script} ${pathLabel}`, 120),
+        summary: truncate(
+            input.summary ?? `平台 traces 摘要：耗时高且 spans 多 · ${input.script} ${pathLabel}`,
             500,
         ),
         severity: input.severity ?? 'info',
