@@ -1,7 +1,7 @@
 import type { Env } from 'hono';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import type { OpenApiDoc } from '../mcp/types.js';
+import type { OpenApiDoc } from '../mcp.js';
 
 export interface CreateWorkerAppOptions {
     cors?: boolean;

@@ -314,7 +314,7 @@ export function scanSwingStructure(
                 continue;
             }
             const drop = absReturn(state.extremePrice, bar.close);
-            if (drop >= need && state.extremeDate != null && state.extremePrice != null) {
+            if (drop >= need && state.extremeDate != null) {
                 const extremeDate = state.extremeDate;
                 const extremePrice = state.extremePrice;
                 const nBars = countBarsBetween(bars, extremeDate, bar.date);
@@ -345,7 +345,7 @@ export function scanSwingStructure(
             continue;
         }
         const bounce = absReturn(state.extremePrice, bar.close);
-        if (bounce >= need && state.extremeDate != null && state.extremePrice != null) {
+        if (bounce >= need && state.extremeDate != null) {
             const extremeDate = state.extremeDate;
             const extremePrice = state.extremePrice;
             const nBars = countBarsBetween(bars, extremeDate, bar.date);
