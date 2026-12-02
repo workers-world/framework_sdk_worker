@@ -24,7 +24,7 @@ import {
 
 export { formatCompactTime12, pad2, TZ_SHANGHAI };
 
-/** @deprecated Prefer zoned* with an explicit IANA timeZone; kept for callers that hard-code +8ms. */
+/** 兼容常量：请优先用 zoned* 并显式传 IANA timeZone；保留给仍硬编码 +8ms 的调用方。 */
 export const SHANGHAI_OFFSET_MS = 8 * 60 * 60 * 1000;
 
 export function shanghaiYmd(date: Date = new Date()): string {
