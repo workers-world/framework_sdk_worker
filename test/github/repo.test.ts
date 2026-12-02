@@ -4,7 +4,11 @@ import {
     createPullRequest,
     getBranchHeadSha,
     getDefaultBranch,
+    getMergePullRequestAsync,
+    isStackedMergeSyncForbidden,
     mergePullRequest,
+    mergePullRequestAsync,
+    parsePullRequestStack,
     searchIssues,
     upsertRepoFile,
 } from '../../src/github/repo.js';
@@ -232,6 +236,159 @@ describe('github/repo', () => {
         expect(result.ok).toBe(false);
         expect(result.retryable).toBe(false);
         expect(result.error).toContain('409');
+    });
+
+    it('mergePullRequest marks stacked 403 as stackedMergeForbidden', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(
+                async () =>
+                    new Response(
+                        JSON.stringify({
+                            message:
+                                'Merging stacked PRs via this endpoint is not supported. Use the asynchronous merge endpoint instead.',
+                            status: '403',
+                        }),
+                        { status: 403, headers: { 'content-type': 'application/json' } },
+                    ),
+            ),
+        );
+        const result = await mergePullRequest(TOKEN, REPO, 7);
+        expect(result.ok).toBe(false);
+        expect(result.retryable).toBe(false);
+        expect(result.stackedMergeForbidden).toBe(true);
+        expect(isStackedMergeSyncForbidden(result.error)).toBe(true);
+    });
+
+    it('parsePullRequestStack reads stack or null', () => {
+        expect(parsePullRequestStack(null)).toBeNull();
+        expect(parsePullRequestStack({})).toBeNull();
+        expect(
+            parsePullRequestStack({
+                stack: { id: 10, number: 2, size: 3, position: 2 },
+            }),
+        ).toEqual({ id: 10, number: 2, size: 3, position: 2 });
+        expect(
+            parsePullRequestStack({ stack: { id: 1, number: 1, size: 1, position: 0 } }),
+        ).toBeNull();
+    });
+
+    it('mergePullRequestAsync returns pending uuid on 202', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () =>
+                json(
+                    {
+                        status: 'pending',
+                        details: {
+                            message: 'Merge request enqueued.',
+                            uuid: 'req-uuid-1',
+                            merge_method: 'squash',
+                            merge_action: 'direct_merge',
+                            expected_head_sha: 'abc',
+                        },
+                    },
+                    202,
+                ),
+            ),
+        );
+        await expect(
+            mergePullRequestAsync(TOKEN, REPO, 7, { sha: 'abc', mergeMethod: 'squash' }),
+        ).resolves.toEqual({
+            ok: true,
+            status: 'pending',
+            uuid: 'req-uuid-1',
+        });
+    });
+
+    it('mergePullRequestAsync reuses uuid on 409', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () =>
+                json(
+                    {
+                        status: 'pending',
+                        details: {
+                            message: 'already enqueued',
+                            uuid: 'existing-uuid',
+                            merge_method: 'squash',
+                            merge_action: 'direct_merge',
+                            expected_head_sha: 'abc',
+                        },
+                    },
+                    409,
+                ),
+            ),
+        );
+        await expect(mergePullRequestAsync(TOKEN, REPO, 7)).resolves.toEqual({
+            ok: true,
+            status: 'pending',
+            uuid: 'existing-uuid',
+        });
+    });
+
+    it('mergePullRequestAsync treats 200 merged as success', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () =>
+                json({
+                    status: 'merged',
+                    details: { message: 'Pull request was merged.', sha: 'deadbeef' },
+                }),
+            ),
+        );
+        await expect(mergePullRequestAsync(TOKEN, REPO, 7)).resolves.toEqual({
+            ok: true,
+            status: 'merged',
+            merged: true,
+            sha: 'deadbeef',
+            uuid: undefined,
+        });
+    });
+
+    it('getMergePullRequestAsync maps terminal statuses and 24h 404', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () =>
+                json({
+                    status: 'merged',
+                    details: { message: 'merged', sha: 'cafe' },
+                }),
+            ),
+        );
+        await expect(getMergePullRequestAsync(TOKEN, REPO, 7, 'u1')).resolves.toEqual({
+            ok: true,
+            status: 'merged',
+            merged: true,
+            sha: 'cafe',
+            uuid: 'u1',
+        });
+
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () =>
+                json({
+                    status: 'failed',
+                    details: { message: 'rules blocked' },
+                }),
+            ),
+        );
+        await expect(getMergePullRequestAsync(TOKEN, REPO, 7, 'u2')).resolves.toEqual({
+            ok: false,
+            status: 'failed',
+            uuid: 'u2',
+            error: 'rules blocked',
+            retryable: false,
+        });
+
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => json({ message: 'Not Found' }, 404)),
+        );
+        const expired = await getMergePullRequestAsync(TOKEN, REPO, 7, 'old');
+        expect(expired.ok).toBe(false);
+        expect(expired.expired).toBe(true);
+        expect(expired.retryable).toBe(false);
     });
 
     it('searchIssues maps items and empty on error', async () => {
