@@ -4,7 +4,7 @@
  * 下游：gold-price-worker、strategy-monitor。
  * 不变量：纯函数；支持跨午夜时段（如 20:00-02:30）；半开区间 [start, end)。
  */
-import { SHANGHAI_OFFSET_MS } from './shanghai.js';
+import { TZ_SHANGHAI, zonedClock } from './zoned.js';
 
 export type TradingSession = {
     /** 当日 0 点起的分钟数（含） */
@@ -59,8 +59,8 @@ export function isWithinTradingSession(now: Date, sessions: TradingSession[]): b
     if (!sessions.length) {
         return false;
     }
-    const sh = new Date(now.getTime() + SHANGHAI_OFFSET_MS);
-    const mins = sh.getUTCHours() * 60 + sh.getUTCMinutes();
+    const { hour, minute } = zonedClock(now, TZ_SHANGHAI);
+    const mins = hour * 60 + minute;
     return sessions.some((s) => {
         if (s.startMin < s.endMin) {
             return mins >= s.startMin && mins < s.endMin;

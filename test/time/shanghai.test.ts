@@ -75,7 +75,8 @@ describe('shanghai time', () => {
 
     it('shanghaiIsoWeekKey returns ISO week for Shanghai calendar', () => {
         // 2026-01-05 is Monday in Shanghai → week 2 of 2026
-        expect(shanghaiIsoWeekKey(new Date('2026-01-05T00:00:00+08:00'))).toMatch(/^2026-W\d{2}$/);
+        expect(shanghaiIsoWeekKey(new Date('2026-01-05T00:00:00+08:00'))).toBe('2026-W02');
+        expect(shanghaiIsoWeekKey(new Date('2026-01-01T00:00:00+08:00'))).toBe('2026-W01');
     });
 
     it('shanghaiDayStartUnix converts Shanghai YYYY-MM-DD to unix seconds', () => {

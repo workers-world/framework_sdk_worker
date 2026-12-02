@@ -9,6 +9,7 @@ Cloudflare Worker 公共基座 SDK（npm 包 `@workers-world/framework_sdk_worke
 ## 运行时要求
 
 - **compatibility_date ≥ 2024-09-23**（建议跟随 org 规范最新值）：SDK 使用 `AbortSignal.timeout`（notify / audit-log / id-generator / ai / mcp 各 client 均依赖）。
+- **`framework_sdk_worker/time` 另需 Temporal**：`compatibility_date ≥ 2026-12-01`，或更早日期加 `compatibility_flags = ["temporal"]`。内核是 `zoned*(date, timeZone)`（IANA 必传）；`shanghai*` 为 `TZ_SHANGHAI` 薄包装。
 - Secrets 通过 `SecretLike`（string 或 Secrets Store binding）统一解析，禁用 `process.env`。
 - Hono 为 peer dependency（^4），消费方自带。
 
@@ -35,7 +36,7 @@ Cloudflare Worker 公共基座 SDK（npm 包 `@workers-world/framework_sdk_worke
 - `framework_sdk_worker/r2` — R2 写入封装
 - `framework_sdk_worker/r2/gold-price` — 金价 R2 读取
 - `framework_sdk_worker/kv` — KV 去重
-- `framework_sdk_worker/time` — 上海时区工具（`shanghaiYmd` / `shanghaiYmdDash` / `shanghaiIsoString` / `shanghaiYmPath` / `shanghaiMinuteBucket` / `shanghaiClock` / `shanghaiStamp14`）
+- `framework_sdk_worker/time` — 时区墙钟（Temporal）：`zonedYmd` / `zonedWallClock` / `zonedIsoString` 等 + 必传 IANA `timeZone`；`TZ_SHANGHAI` / `TZ_UTC`；`shanghai*` 为上海包装
 - `framework_sdk_worker/ai` — AI Gateway 配置与 LLM Gateway 客户端
 - `framework_sdk_worker/ai/direct` — env.AI 直连统一封装（Agent/tool-loop 场景；超时 + `{ok:false}` 契约 + AI Gateway 注入）
 - `framework_sdk_worker/logger` — 轻量日志（带脱敏）
