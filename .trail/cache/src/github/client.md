@@ -1,0 +1,25 @@
+# src/github/client.ts
+
+- GhFetchInit · type · L16-L19 — type GhFetchInit = RequestInit & { /** POST/PUT/PATCH/DELETE 对 429/5xx 也重试（仅用于幂等写，如带 sha 的 upsert） */ retryWrite?: boolean; };
+- githubHeaders · function · L21-L28 — function githubHeaders(token: string, userAgent = 'framework-sdk-worker'): HeadersInit
+- ghFetch · function · L30-L39 — async function ghFetch(token: string, url: string, init?: RequestInit): Promise<Response>
+- ghFetchWithRetry · function · L48-L76 — async function ghFetchWithRetry( token: string, url: string, init?: GhFetchInit, ): Promise<Response | null>
+- IssueSnapshot · interface · L78-L87 — interface IssueSnapshot
+- httpStatus · function · L89-L95 — function httpStatus(error: unknown): number | undefined
+- getIssue · function · L98-L125 — async function getIssue( token: string, repo: string, issueNumber: number, ): Promise<IssueSnapshot | null>
+- addIssueLabels · function · L128-L150 — async function addIssueLabels( token: string, repo: string, issueNumber: number, labels: string[], ): Promise<boolean>
+- removeIssueLabel · function · L153-L172 — async function removeIssueLabel( token: string, repo: string, issueNumber: number, label: string, ): Promise<boolean>
+- CreateIssueInput · interface · L174-L178 — interface CreateIssueInput
+- CreatedIssue · interface · L180-L184 — interface CreatedIssue
+- createIssue · function · L187-L213 — async function createIssue( token: string, repo: string, input: CreateIssueInput, ): Promise<CreatedIssue | null>
+- createIssueComment · function · L216-L235 — async function createIssueComment( token: string, repo: string, issueNumber: number, body: string, ): Promise<number | null>
+- updateIssueBody · function · L238-L257 — async function updateIssueBody( token: string, repo: string, issueNumber: number, body: string, ): Promise<boolean>
+- UploadIssueAttachmentInput · interface · L259-L270 — interface UploadIssueAttachmentInput
+- UploadedIssueAttachment · interface · L272-L277 — interface UploadedIssueAttachment
+- bytesToBase64 · function · L279-L292 — function bytesToBase64(bytes: Uint8Array): string
+- boundStringLength · function · L301-L312 — function boundStringLength(value: string, maxLen: number): string
+- stripTrailingSlashes · function · L314-L320 — function stripTrailingSlashes(value: string): string
+- safeAttachmentFilename · function · L322-L326 — function safeAttachmentFilename(filename: string): string
+- resolveRepoMeta · function · L328-L348 — async function resolveRepoMeta( token: string, repo: string, ): Promise<{ id: number; defaultBranch: string; htmlUrl: string } | null>
+- uploadIssueAttachment · function · L355-L446 — async function uploadIssueAttachment( token: string, repo: string, issueNumber: number, input: UploadIssueAttachmentInput, ): Promise<UploadedIssueAttachment | null>
+- getRepoHtmlUrl · function · L449-L452 — async function getRepoHtmlUrl(token: string, repo: string): Promise<string | null>

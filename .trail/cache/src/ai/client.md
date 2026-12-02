@@ -1,0 +1,21 @@
+# src/ai/client.ts
+
+- resolveLlmCallTimeoutMs · function · L8-L13 — function resolveLlmCallTimeoutMs(timeoutMs?: number): number
+- LlmChatMessage · interface · L15-L18 — interface LlmChatMessage
+- LlmChatParams · interface · L20-L40 — interface LlmChatParams
+- LlmChatResponse · interface · L42-L50 — interface LlmChatResponse
+- NeuronQuotaSnapshot · interface · L52-L61 — interface NeuronQuotaSnapshot
+- LlmGatewayEnv · interface · L63-L66 — interface LlmGatewayEnv
+- LlmModelLimits · interface · L68-L74 — interface LlmModelLimits
+- finitePositive · function · L85-L89 — function finitePositive(value: unknown): number | undefined
+- propertyValue · function · L91-L100 — function propertyValue(row: Record<string, unknown>, id: string): unknown
+- limitsFromPortalRow · function · L103-L117 — function limitsFromPortalRow(row: Record<string, unknown>): LlmModelLimits
+- promptBudgetBytes · function · L123-L148 — function promptBudgetBytes( limits: LlmModelLimits, reservedOutputTokens: number, systemBytes: number, ): number | undefined
+- resetModelLimitsCache · function · L151-L153 — function resetModelLimitsCache(): void
+- getModelLimits · function · L155-L195 — async function getModelLimits( env: LlmGatewayEnv, model: string, ): Promise<LlmModelLimits | null>
+- authHeader · function · L197-L203 — async function authHeader(token: SecretLike | undefined): Promise<Record<string, string>>
+- chatGeneral · function · L205-L210 — async function chatGeneral( env: LlmGatewayEnv, params: LlmChatParams, ): Promise<LlmChatResponse>
+- chatInvest · function · L212-L217 — async function chatInvest( env: LlmGatewayEnv, params: LlmChatParams, ): Promise<LlmChatResponse>
+- chatAt · function · L219-L311 — async function chatAt( env: LlmGatewayEnv, url: string, params: LlmChatParams, ): Promise<LlmChatResponse>
+- checkNeuronQuota · function · L313-L362 — async function checkNeuronQuota( env: LlmGatewayEnv, fallbackLimit = 10_000, ): Promise<NeuronQuotaSnapshot>
+- unavailable · function · L317-L325 — unavailable = (error?: string): NeuronQuotaSnapshot

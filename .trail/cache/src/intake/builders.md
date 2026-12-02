@@ -1,0 +1,24 @@
+# src/intake/builders.ts
+
+- OpsErrorIntakePayload · interface · L20-L25 — interface OpsErrorIntakePayload
+- QualityClusterAuditCaptureParsed · interface · L28-L32 — interface QualityClusterAuditCaptureParsed
+- QualityClusterAuditDiagnosisParsed · interface · L35-L43 — interface QualityClusterAuditDiagnosisParsed
+- QualityClusterAuditFixParsed · interface · L46-L49 — interface QualityClusterAuditFixParsed
+- QualityClusterAuditLogRef · interface · L52-L67 — interface QualityClusterAuditLogRef
+- QualityClusterCaseRef · interface · L69-L82 — interface QualityClusterCaseRef
+- QualityClusterAuditEnrich · interface · L84-L88 — interface QualityClusterAuditEnrich
+- QualityClusterIntakePayload · interface · L90-L101 — interface QualityClusterIntakePayload
+- QualityLogDigestIntakePayload · interface · L103-L113 — interface QualityLogDigestIntakePayload
+- truncate · function · L115-L117 — function truncate(text: string, max: number): string
+- buildOpsErrorDedupKey · function · L120-L124 — function buildOpsErrorDedupKey(worker: string, reason: string, error: string): string
+- buildOpsErrorIntake · function · L126-L210 — function buildOpsErrorIntake(input: { producer: string; worker: string; reason: string; error: string; context?: LogFields; requestId?: string; /** 平台 hop；优先于单独 requestId */ hop?: IntakeHopMeta; severity?: IntakeSeverity; occurredAt?: string; dedupKey?: string; links?: IntakeLink[]; }): IntakeEvent
+- buildQualityClusterIntake · function · L212-L265 — function buildQualityClusterIntake(input: { producer?: string; clusterId: string; windowStart: string; windowEnd: string; caseCount: number; hardCount: number; primaryRepo?: string; cases: QualityClusterCaseRef[]; diagnosisSummary?: string; auditEnrich?: QualityClusterAuditEnrich; /** v2 通用 envelope；提供时取代扁平 QualityClusterIntakePayload */ payloadEnvelope?: IntakePayloadEnvelope; worker?: string; severity?: IntakeSeverity; occurredAt?: string; dedupKey?: string; links?: IntakeLink[]; }): IntakeEvent
+- buildQualityLogDigestIntake · function · L267-L321 — function buildQualityLogDigestIntake(input: { producer?: string; digestDate: string; partIndex: number; partTotal: number; captureCount: number; repos: string[]; analyzeMode: 'batch' | 'per_case'; attachmentNames: string[]; bugCaseCount?: number; baselineCeiling?: string; payloadEnvelope?: IntakePayloadEnvelope; severity?: IntakeSeverity; occurredAt?: string; dedupKey?: string; links?: IntakeLink[]; }): IntakeEvent
+- buildOptLatencyDigestDedupKey · function · L324-L326 — function buildOptLatencyDigestDedupKey(date: string): string
+- buildOptLatencyDigestIntake · function · L328-L356 — function buildOptLatencyDigestIntake(input: { date: string; payloadEnvelope: IntakePayloadEnvelope; producer?: string; severity?: IntakeSeverity; occurredAt?: string; summary?: string; links?: IntakeLink[]; }): IntakeEvent
+- buildOptSlowTraceDedupKey · function · L359-L368 — function buildOptSlowTraceDedupKey(input: { script: string; path?: string; hourKey: string; }): string
+- buildOptSlowTraceIntake · function · L370-L407 — function buildOptSlowTraceIntake(input: { script: string; path?: string; hourKey: string; payloadEnvelope: IntakePayloadEnvelope; producer?: string; severity?: IntakeSeverity; occurredAt?: string; summary?: string; links?: IntakeLink[]; dedupKey?: string; }): IntakeEvent
+- DeskDraftQualityIntakePayload · interface · L410-L416 — interface DeskDraftQualityIntakePayload
+- DeskObsDumpIntakePayload · interface · L419-L425 — interface DeskObsDumpIntakePayload
+- buildQualityArtifactDedupKey · function · L428-L442 — function buildQualityArtifactDedupKey(input: { worker: string; artifactType: string; storyId: string; mode: 'lite' | 'dump'; reason?: string; date?: string; }): string
+- buildQualityArtifactIntake · function · L444-L502 — function buildQualityArtifactIntake(input: { worker: string; artifactType: string; mode: 'lite' | 'dump'; storyId: string; reason?: string; primaryRepo?: string; producer?: string; title?: string; summary?: string; payloadEnvelope: IntakePayloadEnvelope; severity?: IntakeSeverity; occurredAt?: string; dedupKey?: string; links?: IntakeLink[]; /** * Optional kind alias (e.g. `desk.draft_quality`). Does not change dedup: pass explicit * `dedupKey` for business-stable keys; otherwise the generic `quality.artifact` formula applies. */ kindOverride?: string; }): IntakeEvent

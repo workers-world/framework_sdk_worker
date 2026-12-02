@@ -1,0 +1,30 @@
+# src/intake/agent-diagnostics.ts
+
+- AgentDiagnosticsChannelEvent · type · L33-L37 — type AgentDiagnosticsChannelEvent = { channel?: string; message?: unknown; timestamp?: number; };
+- AgentDiagnosticsTailItem · type · L39-L45 — type AgentDiagnosticsTailItem = { scriptName?: string | null; eventTimestamp?: number; /** 部分 runtime 暴露的 W3C / CF trace id */ traceId?: string | null; diagnosticsChannelEvents?: AgentDiagnosticsChannelEvent[] | null; };
+- NormalizedAgentDiagnosticEvent · type · L47-L56 — type NormalizedAgentDiagnosticEvent = { ts: number; channel: string; type: string; agent?: string; name?: string; message: Record<string, unknown>; /** 稳定去重键 */ eventKey: string; };
+- AgentDiagnosticsStoryState · type · L58-L67 — type AgentDiagnosticsStoryState = { worker: string; traceId: string; conversationId?: string; events: NormalizedAgentDiagnosticEvent[]; complete: boolean; completedAt?: string; agentName?: string; agentInstance?: string; };
+- asString · function · L69-L75 — function asString(v: unknown): string | null
+- asRecord · function · L77-L82 — function asRecord(v: unknown): Record<string, unknown> | null
+- extractTraceIdFromTraceparent · function · L85-L91 — function extractTraceIdFromTraceparent(value: string | null | undefined): string | null
+- isW3cTraceId · function · L94-L96 — function isW3cTraceId(value: string | null | undefined): boolean
+- resolveAgentDiagnosticsTraceId · function · L105-L157 — function resolveAgentDiagnosticsTraceId(input: { message?: unknown; tailTraceId?: string | null; scriptName?: string | null; eventTimestamp?: number; }): { traceId: string; conversationId?: string; source: string }
+- isLifecycleCompleteEvent · function · L159-L165 — function isLifecycleCompleteEvent(channel: string, type: string): boolean
+- stableEventKey · function · L167-L175 — function stableEventKey(ts: number, channel: string, type: string, message: unknown): string
+- segmentDiagnosticsKey · function · L209-L215 — function segmentDiagnosticsKey(key: string): string[]
+- isDiagnosticsSensitiveKey · function · L217-L232 — function isDiagnosticsSensitiveKey(key: string): boolean
+- sanitizeDiagnosticsValue · function · L234-L246 — function sanitizeDiagnosticsValue(value: unknown): unknown
+- sanitizeAgentDiagnosticFields · function · L248-L258 — function sanitizeAgentDiagnosticFields(fields: Record<string, unknown>): Record<string, unknown>
+- sanitizeAgentDiagnosticMessage · function · L260-L266 — function sanitizeAgentDiagnosticMessage(message: unknown): Record<string, unknown>
+- isPlumbingOnlyAgentDiagnostics · function · L275-L282 — function isPlumbingOnlyAgentDiagnostics( events: ReadonlyArray<NormalizedAgentDiagnosticEvent>, ): boolean
+- isSharedDefaultAgentDiagnosticsStory · function · L285-L293 — function isSharedDefaultAgentDiagnosticsStory( traceId: string, events: ReadonlyArray<NormalizedAgentDiagnosticEvent>, ): boolean
+- shouldSkipPlumbingOnlyDefaultDiagnostics · function · L299-L312 — function shouldSkipPlumbingOnlyDefaultDiagnostics(input: { traceId: string; incomingEvents: ReadonlyArray<NormalizedAgentDiagnosticEvent>; existingEvents?: ReadonlyArray<NormalizedAgentDiagnosticEvent>; }): boolean
+- normalizeAgentDiagnosticEvent · function · L314-L337 — function normalizeAgentDiagnosticEvent( channel: string, message: unknown, timestamp?: number, ): NormalizedAgentDiagnosticEvent
+- buildAgentDiagnosticsDedupKey · function · L339-L341 — function buildAgentDiagnosticsDedupKey(worker: string, traceId: string): string
+- mergeAgentDiagnosticEvents · function · L343-L355 — function mergeAgentDiagnosticEvents( existing: NormalizedAgentDiagnosticEvent[], incoming: NormalizedAgentDiagnosticEvent[], ): NormalizedAgentDiagnosticEvent[]
+- readAgentDiagnosticsEventsFromPayload · function · L358-L396 — function readAgentDiagnosticsEventsFromPayload( payload: Record<string, unknown>, ): NormalizedAgentDiagnosticEvent[]
+- readAgentDiagnosticsCompleteFromPayload · function · L398-L405 — function readAgentDiagnosticsCompleteFromPayload(payload: Record<string, unknown>): { complete: boolean; completedAt?: string; }
+- groupTailItemDiagnostics · function · L410-L445 — function groupTailItemDiagnostics( item: AgentDiagnosticsTailItem, ): Map< string, { conversationId?: string; events: NormalizedAgentDiagnosticEvent[]; complete: boolean } >
+- buildAgentDiagnosticsStreamBlocks · function · L447-L530 — async function buildAgentDiagnosticsStreamBlocks( env: QualityArtifactEnv, input: { worker: string; traceId: string; events: NormalizedAgentDiagnosticEvent[]; }, ): Promise<{ blocks: IntakeEvidenceBlock[]; truncated: boolean; eventCount: number }>
+- buildAgentDiagnosticsIntakeEvent · function · L532-L572 — function buildAgentDiagnosticsIntakeEvent(input: { worker: string; traceId: string; conversationId?: string; complete: boolean; completedAt?: string; eventCount: number; lastEventAt?: number; payloadEnvelope: IntakePayloadEnvelope; producer?: string; primaryRepo?: string; severity?: IntakeSeverity; occurredAt?: string; links?: IntakeLink[]; }): IntakeEvent
+- assembleAgentDiagnosticsIntake · function · L577-L690 — async function assembleAgentDiagnosticsIntake( env: QualityArtifactEnv, input: { worker: string; traceId: string; conversationId?: string; incomingEvents: NormalizedAgentDiagnosticEvent[]; existingPayload?: Record<string, unknown> | null; markComplete?: boolean; primaryRepo?: string; producer?: string; agentName?: string; agentId?: string; }, ): Promise<IntakeEvent>

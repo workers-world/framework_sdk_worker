@@ -1,0 +1,35 @@
+# src/intake/payload-envelope.ts
+
+- IntakePayloadIndexValue · type · L10-L10 — type IntakePayloadIndexValue = string | number | boolean | string[];
+- IntakeBlockRef · interface · L12-L17 — interface IntakeBlockRef
+- IntakeEnrichMeta · interface · L19-L24 — interface IntakeEnrichMeta
+- IntakeEvidenceBlock · interface · L27-L36 — interface IntakeEvidenceBlock
+- IntakePayloadEnvelope · interface · L38-L44 — interface IntakePayloadEnvelope
+- AuditLogChainBlockData · interface · L60-L62 — interface AuditLogChainBlockData
+- CaseListBlockData · interface · L64-L66 — interface CaseListBlockData
+- MarkdownBlockData · interface · L68-L70 — interface MarkdownBlockData
+- AttachmentRefItem · interface · L73-L80 — interface AttachmentRefItem extends Attachment
+- AttachmentRefBlockData · interface · L82-L84 — interface AttachmentRefBlockData
+- KeyValueBlockData · interface · L86-L88 — interface KeyValueBlockData
+- DiagnosisListBlockData · interface · L90-L100 — interface DiagnosisListBlockData
+- WorkerIoStreamBlockData · interface · L102-L106 — interface WorkerIoStreamBlockData
+- DraftSnapshotBlockData · interface · L108-L111 — interface DraftSnapshotBlockData
+- CfAgentsRefBlockData · interface · L113-L118 — interface CfAgentsRefBlockData
+- ObservabilityRefBlockData · interface · L120-L124 — interface ObservabilityRefBlockData
+- ArtifactSnapshotBlockData · interface · L126-L131 — interface ArtifactSnapshotBlockData
+- isIntakePayloadEnvelope · function · L133-L139 — function isIntakePayloadEnvelope(payload: unknown): payload is IntakePayloadEnvelope
+- readPayloadIndex · function · L142-L162 — function readPayloadIndex( payload: Record<string, unknown>, key: string, ): IntakePayloadIndexValue | undefined
+- readPayloadBlocks · function · L164-L169 — function readPayloadBlocks(payload: Record<string, unknown>): IntakeEvidenceBlock[]
+- readPayloadEnrich · function · L171-L180 — function readPayloadEnrich(payload: Record<string, unknown>): IntakeEnrichMeta | undefined
+- buildIntakePayloadEnvelope · function · L182-L193 — function buildIntakePayloadEnvelope(input: { index: Record<string, IntakePayloadIndexValue>; blocks: IntakeEvidenceBlock[]; enrich?: IntakeEnrichMeta; }): IntakePayloadEnvelope
+- buildAuditLogChainBlock · function · L195-L209 — function buildAuditLogChainBlock( id: string, dedupKey: string, logs: QualityClusterAuditLogRef[], options?: { title?: string; truncated?: boolean }, ): IntakeEvidenceBlock
+- buildCaseListBlock · function · L211-L222 — function buildCaseListBlock( id: string, cases: QualityClusterCaseRef[], options?: { title?: string }, ): IntakeEvidenceBlock
+- buildMarkdownBlock · function · L224-L233 — function buildMarkdownBlock(id: string, title: string, text: string): IntakeEvidenceBlock
+- buildAttachmentRefBlock · function · L235-L270 — function buildAttachmentRefBlock( id: string, items: AttachmentRefItem[], options?: { title?: string }, ): IntakeEvidenceBlock
+- buildKeyValueBlock · function · L272-L286 — function buildKeyValueBlock( id: string, items: Array<{ key: string; value: string }>, options?: { title?: string }, ): IntakeEvidenceBlock
+- buildArtifactSnapshotBlock · function · L288-L310 — function buildArtifactSnapshotBlock( id: string, snapshot: Record<string, unknown>, options?: { title?: string; artifactType?: string; mode?: 'lite' | 'dump'; truncated?: boolean; }, ): IntakeEvidenceBlock
+- buildDiagnosisListBlock · function · L312-L348 — function buildDiagnosisListBlock( id: string, items: DiagnosisListBlockData['items'], options?: { title?: string }, ): IntakeEvidenceBlock
+- auditLogChainToMarkdown · function · L350-L397 — function auditLogChainToMarkdown(block: IntakeEvidenceBlock): string | null
+- caseListToMarkdown · function · L399-L423 — function caseListToMarkdown(block: IntakeEvidenceBlock): string | null
+- formatIntakeBlockMarkdown · function · L426-L463 — function formatIntakeBlockMarkdown(block: IntakeEvidenceBlock): string | null
+- formatIntakeBlocksMarkdown · function · L466-L475 — function formatIntakeBlocksMarkdown(blocks: IntakeEvidenceBlock[]): string

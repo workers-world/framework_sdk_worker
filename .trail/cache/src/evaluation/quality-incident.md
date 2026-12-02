@@ -1,0 +1,34 @@
+# src/evaluation/quality-incident.ts
+
+- QualitySeverity · type · L11-L11 — type QualitySeverity = 'hard' | 'soft' | 'silent';
+- QualityIncident · interface · L13-L28 — interface QualityIncident
+- QualityOpsRules · interface · L30-L37 — interface QualityOpsRules
+- QualityIncidentEval · interface · L48-L54 — interface QualityIncidentEval
+- QualityCluster · interface · L56-L67 — interface QualityCluster
+- QualityChainEvent · interface · L69-L73 — interface QualityChainEvent
+- QualityDiagnosis · interface · L75-L86 — interface QualityDiagnosis
+- QualityDiagnosisRecord · interface · L89-L97 — interface QualityDiagnosisRecord
+- hostSuffix · function · L99-L113 — function hostSuffix(url?: string): string
+- fieldBool · function · L115-L127 — function fieldBool(fields: QualityIncident['fields'], key: string): boolean | undefined
+- fieldStr · function · L129-L132 — function fieldStr(fields: QualityIncident['fields'], key: string): string | undefined
+- buildClusterKey · function · L135-L139 — function buildClusterKey( incident: Pick<QualityIncident, 'service' | 'kind' | 'because' | 'url'>, ): string
+- normalizeQualityIncident · function · L142-L151 — function normalizeQualityIncident( partial: Omit<QualityIncident, 'clusterKey' | 'ts'> & { clusterKey?: string; ts?: string }, ): QualityIncident
+- evaluateQualityIncident · function · L154-L259 — function evaluateQualityIncident( incident: QualityIncident, rules: QualityOpsRules = DEFAULT_QUALITY_OPS_RULES, ): QualityIncidentEval
+- QualityIncidentPartial · type · L261-L264 — type QualityIncidentPartial = Omit<QualityIncident, 'clusterKey' | 'ts'> & { clusterKey?: string; ts?: string; };
+- shouldCaptureQualityIncident · function · L267-L272 — function shouldCaptureQualityIncident( partial: QualityIncidentPartial, rules: QualityOpsRules = DEFAULT_QUALITY_OPS_RULES, ): boolean
+- emitQualityIncident · function · L279-L298 — async function emitQualityIncident( queue: { send: (body: QualityIncident) => Promise<unknown> } | undefined, partial: QualityIncidentPartial, ): Promise<void>
+- aggregateQualityClusters · function · L301-L347 — function aggregateQualityClusters( incidents: QualityIncident[], rules: QualityOpsRules = DEFAULT_QUALITY_OPS_RULES, ): QualityCluster[]
+- formatClusterAlertMarkdown · function · L350-L368 — function formatClusterAlertMarkdown(clusters: QualityCluster[]): string
+- reconstructQualityChain · function · L371-L389 — function reconstructQualityChain(incidents: QualityIncident[]): QualityChainEvent[]
+- validateQualityDiagnosis · function · L391-L413 — function validateQualityDiagnosis( d: QualityDiagnosis, options?: { requireSuspectedFiles?: boolean }, ): { ok: boolean; reason?: string }
+- formatQualityTicketMarkdown · function · L416-L444 — function formatQualityTicketMarkdown( cluster: QualityCluster, chain: QualityChainEvent[], diagnosis: QualityDiagnosis, ): string
+- QualityCaptureDigestItem · interface · L447-L456 — interface QualityCaptureDigestItem
+- QualityCaptureDigestSummaryOptions · interface · L458-L462 — interface QualityCaptureDigestSummaryOptions
+- csvEscapeCell · function · L464-L469 — function csvEscapeCell(value: string): string
+- formatQualityCaptureDigestCsv · function · L472-L489 — function formatQualityCaptureDigestCsv(items: QualityCaptureDigestItem[]): string
+- formatQualityCaptureDigestMarkdown · function · L492-L521 — function formatQualityCaptureDigestMarkdown( items: QualityCaptureDigestItem[], window: { digestYmd: string; baselineTs: string; baselineLogId: number }, options?: QualityCaptureDigestSummaryOptions, ): string
+- formatQualityCaptureDigestPartMarkdown · function · L524-L543 — function formatQualityCaptureDigestPartMarkdown( digestYmd: string, partIndex: number, partTotal: number, truncated?: boolean, ): string
+- QualityDiagnosisDigestItem · interface · L546-L553 — interface QualityDiagnosisDigestItem
+- QualityAnalysisDigestOptions · interface · L555-L558 — interface QualityAnalysisDigestOptions
+- formatQualityAnalysisDigestMarkdown · function · L561-L592 — function formatQualityAnalysisDigestMarkdown( items: QualityDiagnosisDigestItem[], options?: QualityAnalysisDigestOptions, ): string
+- appendQualityAnalysisDigestSection · function · L595-L603 — function appendQualityAnalysisDigestSection( captureBody: string, diagnosisSection: string, ): string

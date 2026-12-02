@@ -1,0 +1,21 @@
+# src/provider-adapter/types.ts
+
+- ProviderAdapterId · type · L7-L7 — type ProviderAdapterId = 'workers_ai_gateway' | 'opencode_go' | 'cursor' | (string & {});
+- ProviderAdapterCapabilities · interface · L9-L14 — interface ProviderAdapterCapabilities
+- TokenBuckets · interface · L17-L23 — interface TokenBuckets
+- UsageSnapshot · interface · L25-L29 — interface UsageSnapshot extends TokenBuckets
+- CostSource · type · L38-L43 — type CostSource = | 'ai_gateway' | 'provider_reported' | 'message_fallback' | 'rate_card' | 'none';
+- BillingSnapshot · interface · L45-L48 — interface BillingSnapshot
+- QuotaWindow · interface · L50-L54 — interface QuotaWindow
+- QuotaSnapshot · interface · L56-L60 — interface QuotaSnapshot
+- BindableSession · interface · L62-L64 — interface BindableSession
+- setModel · method · L63-L63 — setModel(model: unknown): Promise<void>
+- BindModelDeps · interface · L66-L80 — interface BindModelDeps
+- UsageQuery · interface · L82-L91 — interface UsageQuery
+- BillingQuery · interface · L93-L104 — interface BillingQuery
+- QuotaQuery · interface · L106-L110 — interface QuotaQuery
+- ProviderAdapter · interface · L112-L119 — interface ProviderAdapter
+- bindModel · method · L115-L115 — bindModel?(session: BindableSession, deps: BindModelDeps): Promise<void>
+- resolveUsage · method · L116-L116 — resolveUsage(q: UsageQuery): Promise<UsageSnapshot>
+- resolveBilling · method · L117-L117 — resolveBilling(q: BillingQuery): Promise<BillingSnapshot>
+- snapshotQuota · method · L118-L118 — snapshotQuota?(q: QuotaQuery): Promise<QuotaSnapshot>

@@ -1,0 +1,46 @@
+# src/http/fetch-page-meta.ts
+
+- PageMetaSource · type · L9-L9 — type PageMetaSource = 'og' | 'meta' | 'title' | 'none';
+- PageMeta · interface · L11-L16 — interface PageMeta
+- isIpv4Literal · function · L26-L28 — function isIpv4Literal(host: string): boolean
+- isIpv6Literal · function · L30-L32 — function isIpv6Literal(host: string): boolean
+- isPrivateIpv4Literal · function · L34-L78 — function isPrivateIpv4Literal(host: string): boolean
+- mappedIpv4FromIpv6 · function · L81-L106 — function mappedIpv4FromIpv6(host: string): string | null
+- isPrivateIpv6Literal · function · L108-L126 — function isPrivateIpv6Literal(host: string): boolean
+- isPrivateIpLiteral · function · L128-L130 — function isPrivateIpLiteral(host: string): boolean
+- normalizeHostname · function · L132-L138 — function normalizeHostname(hostname: string): string
+- DnsJsonAnswer · interface · L140-L145 — interface DnsJsonAnswer
+- DnsJsonResponse · interface · L147-L150 — interface DnsJsonResponse
+- queryDnsRecords · function · L152-L172 — async function queryDnsRecords( hostname: string, recordType: 1 | 28, fetchFn: typeof fetch, ): Promise<string[]>
+- resolvePublicFetchAddresses · function · L178-L203 — async function resolvePublicFetchAddresses( hostname: string, fetchFn: typeof fetch = fetch, ): Promise<string[] | null>
+- isPublicFetchUrl · function · L206-L230 — function isPublicFetchUrl(url: URL): boolean
+- isPublicFetchDestination · function · L233-L242 — async function isPublicFetchDestination( url: URL, fetchFn: typeof fetch = fetch, ): Promise<boolean>
+- fetchWithSafeRedirects · function · L244-L282 — async function fetchWithSafeRedirects( initialUrl: URL, init: RequestInit, fetchFn: typeof fetch, maxRedirects = META_FETCH_MAX_REDIRECTS, ): Promise<Response | null>
+- unescapeHtml · function · L284-L300 — function unescapeHtml(text: string): string
+- stripTagLikeSegment · function · L302-L323 — function stripTagLikeSegment(text: string, replacement = ''): string
+- stripHtmlTagsFully · function · L325-L333 — function stripHtmlTagsFully(text: string, replacement = ''): string
+- normalizeMetaValue · function · L335-L341 — function normalizeMetaValue(raw: string | undefined): string | undefined
+- attrValue · function · L343-L347 — function attrValue(tag: string, attr: string): string | undefined
+- extractMetaByProperty · function · L349-L361 — function extractMetaByProperty(html: string, property: string): string | undefined
+- extractTitleTag · function · L363-L366 — function extractTitleTag(html: string): string | undefined
+- parsePageMetaFromHtml · function · L369-L394 — function parsePageMetaFromHtml(html: string): PageMeta
+- hasUsablePageMeta · function · L396-L398 — function hasUsablePageMeta(meta: PageMeta): boolean
+- isCreativeContentPageMeta · function · L404-L407 — function isCreativeContentPageMeta(meta: PageMeta): boolean
+- PageMetaFetchKind · type · L410-L410 — type PageMetaFetchKind = 'landing' | 'article' | 'unknown';
+- classifyPageMetaForFetch · function · L419-L447 — function classifyPageMetaForFetch(meta: PageMeta): PageMetaFetchKind
+- removeBalancedHtmlBlocks · function · L449-L476 — function removeBalancedHtmlBlocks(html: string, tag: 'script' | 'style'): string
+- stripHtmlTagsLinear · function · L478-L496 — function stripHtmlTagsLinear(html: string): string
+- stripHtmlToText · function · L498-L509 — function stripHtmlToText(html: string): string
+- normalizeVisibleLine · function · L511-L514 — function normalizeVisibleLine(line: string): string | undefined
+- extractLandingPageVisibleCopy · function · L517-L569 — function extractLandingPageVisibleCopy(html: string): string | undefined
+- formatPageMetaSnippet · function · L572-L574 — function formatPageMetaSnippet(meta: PageMeta): string
+- formatProductLandingSnippet · function · L577-L597 — function formatProductLandingSnippet(meta: PageMeta, visibleCopy?: string): string
+- ProductLandingFetchResult · interface · L599-L604 — interface ProductLandingFetchResult
+- isRejectedContentType · function · L606-L618 — function isRejectedContentType(contentType: string | null): boolean
+- readHtmlPrefix · function · L620-L657 — async function readHtmlPrefix(resp: Response, maxBytes: number): Promise<string>
+- fetchHtmlPrefix · function · L659-L705 — async function fetchHtmlPrefix( url: string, options?: { timeoutMs?: number; maxBytes?: number; fetchImpl?: typeof fetch }, ): Promise<string | null>
+- fetchPageMeta · function · L710-L719 — async function fetchPageMeta( url: string, options?: { timeoutMs?: number; maxBytes?: number; fetchImpl?: typeof fetch }, ): Promise<PageMeta>
+- fetchProductLandingSnippet · function · L724-L739 — async function fetchProductLandingSnippet( url: string, options?: { timeoutMs?: number; maxBytes?: number; fetchImpl?: typeof fetch }, ): Promise<ProductLandingFetchResult>
+- LandingOrArticleFetchPath · type · L741-L741 — type LandingOrArticleFetchPath = 'landing' | 'landing_failed' | 'article';
+- LandingOrArticleFetchResult · interface · L743-L749 — interface LandingOrArticleFetchResult
+- resolveLandingOrArticleFetch · function · L755-L809 — async function resolveLandingOrArticleFetch( url: string, options?: { timeoutMs?: number; maxBytes?: number; fetchImpl?: typeof fetch }, ): Promise<LandingOrArticleFetchResult>
