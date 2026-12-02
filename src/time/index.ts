@@ -16,8 +16,8 @@ export {
     shanghaiYmd,
     shanghaiYmdDash,
     shanghaiYmPath,
+    TZ_SHANGHAI,
 } from './shanghai.js';
-
 export {
     DEFAULT_GOLD_TRADE_SESSIONS,
     isWithinTradingSession,
@@ -25,7 +25,6 @@ export {
     resolveGoldTradeSessions,
     type TradingSession,
 } from './trading-session.js';
-
 export {
     normalizeUtcIso,
     secondsUntilNextUtcDay,
@@ -34,3 +33,20 @@ export {
     utcMonthRangeIso,
     utcYmdDash,
 } from './utc.js';
+export {
+    dayStartUnix,
+    isWeekend,
+    secondsUntilNextDay,
+    TZ_UTC,
+    zonedClock,
+    zonedDateTimeLabel,
+    zonedIsoString,
+    zonedIsoWeekKey,
+    zonedMinuteBucket,
+    zonedStamp14,
+    zonedTechTime,
+    zonedWallClock,
+    zonedYmd,
+    zonedYmdDash,
+    zonedYmPath,
+} from './zoned.js';

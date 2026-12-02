@@ -47,7 +47,8 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: "22"
+          # Temporal default on Node ≥26; vitest.config also passes --harmony-temporal for Node 24
+          node-version: "26"
           cache: npm
 
       - run: npm ci
@@ -80,7 +81,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
           registry-url: https://npm.pkg.github.com
           scope: "@workers-world"
