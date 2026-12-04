@@ -3,6 +3,8 @@ export type {
     BrowserActionFailReason,
     BrowserActionParams,
     BrowserActionResult,
+    BrowserAddScriptTag,
+    BrowserAddStyleTag,
     BrowserGotoOptions,
     BrowserRunEnv,
 } from './client.js';
