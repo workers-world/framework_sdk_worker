@@ -148,6 +148,35 @@ describe('runBrowserAction', () => {
         }
     });
 
+    it('forwards addScriptTag and addStyleTag on pdf body', async () => {
+        let bodyText = '';
+        const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+        const result = await runBrowserAction(
+            {
+                SVC_BROWSER_RUN: mockFetcher((_url, init) => {
+                    bodyText = String(init?.body ?? '');
+                    return new Response(pdf, {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/pdf' },
+                    });
+                }),
+                BROWSER_RUN_AUTH_TOKEN: 'tok',
+            },
+            'pdf',
+            {
+                url: 'https://news.ycombinator.com/item?id=1',
+                addScriptTag: [{ content: 'document.title="zh"' }],
+                addStyleTag: [{ content: '.commtext{font-family:sans-serif}' }],
+            },
+        );
+        expect(result.ok).toBe(true);
+        expect(JSON.parse(bodyText)).toMatchObject({
+            url: 'https://news.ycombinator.com/item?id=1',
+            addScriptTag: [{ content: 'document.title="zh"' }],
+            addStyleTag: [{ content: '.commtext{font-family:sans-serif}' }],
+        });
+    });
+
     it('returns network failReason on fetch throw', async () => {
         const result = await runBrowserAction(
             {

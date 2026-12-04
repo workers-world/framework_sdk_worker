@@ -26,11 +26,29 @@ export interface BrowserGotoOptions {
     timeout?: number;
 }
 
+/** 平台 Browser Run /pdf addScriptTag 项（注入后再出 PDF） */
+export interface BrowserAddScriptTag {
+    id?: string;
+    content?: string;
+    type?: string;
+    url?: string;
+}
+
+/** 平台 Browser Run /pdf addStyleTag 项 */
+export interface BrowserAddStyleTag {
+    content?: string;
+    url?: string;
+}
+
 export interface BrowserActionParams {
     url?: string;
     html?: string;
     gotoOptions?: BrowserGotoOptions;
     viewport?: { width: number; height: number };
+    /** 平台透传：页面加载后注入 script（如 HN 评论中文替换） */
+    addScriptTag?: BrowserAddScriptTag[];
+    /** 平台透传：页面加载后注入 style（如 CJK 字体，勿改 layout） */
+    addStyleTag?: BrowserAddStyleTag[];
     /** 调用方标识，如 `email-rule-worker:fetch-article` */
     caller?: string;
 }
@@ -165,6 +183,8 @@ export async function runBrowserAction(
                 ...(params.html ? { html: params.html } : {}),
                 ...(params.gotoOptions ? { gotoOptions: params.gotoOptions } : {}),
                 ...(params.viewport ? { viewport: params.viewport } : {}),
+                ...(params.addScriptTag?.length ? { addScriptTag: params.addScriptTag } : {}),
+                ...(params.addStyleTag?.length ? { addStyleTag: params.addStyleTag } : {}),
             }),
             signal: AbortSignal.timeout(timeoutMs),
         });
