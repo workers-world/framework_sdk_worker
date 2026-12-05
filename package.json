@@ -1,6 +1,6 @@
 {
   "name": "framework_sdk_worker",
-  "version": "0.4.65",
+  "version": "0.4.66",
   "description": "Cloudflare Worker 公共基座 SDK",
   "type": "module",
   "scripts": {
@@ -159,6 +159,10 @@
     "./github/repo": {
       "import": "./dist/github/repo.js",
       "types": "./dist/github/repo.d.ts"
+    },
+    "./github/issue-closing": {
+      "import": "./dist/github/issue-closing.js",
+      "types": "./dist/github/issue-closing.d.ts"
     },
     "./git/dev-track": {
       "import": "./dist/git/dev-track.js",
