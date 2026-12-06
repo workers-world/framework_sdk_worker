@@ -4,14 +4,15 @@
  */
 import { resolveSecret, type SecretLike } from '../secrets/resolve.js';
 
-/** markdown 默认 20s + 网关开销；pdf/screenshot 默认 30s */
+/** markdown/content 默认 20s + 网关开销；pdf/screenshot 默认 30s */
 const BROWSER_CALL_TIMEOUT_MS: Record<BrowserAction, number> = {
     markdown: 25_000,
+    content: 25_000,
     pdf: 35_000,
     screenshot: 35_000,
 };
 
-export type BrowserAction = 'markdown' | 'pdf' | 'screenshot';
+export type BrowserAction = 'markdown' | 'content' | 'pdf' | 'screenshot';
 
 export type BrowserActionFailReason =
     | 'rate_limit'
@@ -61,7 +62,7 @@ export interface BrowserRunEnv {
 export type BrowserActionResult =
     | {
           ok: true;
-          action: 'markdown';
+          action: 'markdown' | 'content';
           text: string;
           engine?: string;
           browserMsUsed?: number;
@@ -90,9 +91,10 @@ interface BrowserErrorBody {
     failReason?: string;
 }
 
-interface BrowserMarkdownBody {
+interface BrowserTextBody {
     ok?: boolean;
     result?: string;
+    content?: string;
     text?: string;
     engine?: string;
 }
@@ -206,14 +208,21 @@ export async function runBrowserAction(
             };
         }
 
-        if (action === 'markdown') {
-            const data = (await resp.json().catch(() => null)) as BrowserMarkdownBody | null;
-            const text =
-                (typeof data?.result === 'string' ? data.result : data?.text)?.trim() ?? '';
+        if (action === 'markdown' || action === 'content') {
+            const data = (await resp.json().catch(() => null)) as BrowserTextBody | null;
+            const text = (
+                typeof data?.result === 'string'
+                    ? data.result
+                    : typeof data?.content === 'string'
+                      ? data.content
+                      : typeof data?.text === 'string'
+                        ? data.text
+                        : ''
+            ).trim();
             if (!text) {
                 return {
                     ok: false,
-                    error: 'browser-run markdown empty',
+                    error: `browser-run ${action} empty`,
                     failReason: 'empty',
                     status: resp.status,
                     engine,
@@ -221,7 +230,7 @@ export async function runBrowserAction(
             }
             return {
                 ok: true,
-                action: 'markdown',
+                action,
                 text,
                 engine: data?.engine ?? engine,
                 browserMsUsed,
@@ -260,6 +269,13 @@ export async function browserMarkdown(
     params: BrowserActionParams,
 ): Promise<BrowserActionResult> {
     return runBrowserAction(env, 'markdown', params);
+}
+
+export async function browserContent(
+    env: BrowserRunEnv,
+    params: BrowserActionParams,
+): Promise<BrowserActionResult> {
+    return runBrowserAction(env, 'content', params);
 }
 
 export async function browserPdf(

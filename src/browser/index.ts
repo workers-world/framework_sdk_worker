@@ -9,6 +9,7 @@ export type {
     BrowserRunEnv,
 } from './client.js';
 export {
+    browserContent,
     browserMarkdown,
     browserPdf,
     browserScreenshot,

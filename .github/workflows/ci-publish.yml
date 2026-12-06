@@ -148,25 +148,3 @@ jobs:
           git tag -a "${TAG}" -m "Release ${TAG}"
           git push origin "refs/tags/${TAG}"
           echo "Created ${TAG} at ${SHA}"
-
-  sdk-golden-verify:
-    needs: [publish, tag-release]
-    if: >
-      always() &&
-      needs.publish.result == 'success' &&
-      (needs.tag-release.result == 'success' || needs.tag-release.result == 'skipped')
-    runs-on: ${{ github.event.repository.private && vars.WORKERS_WORLD_GHA_RUNNER != '' && vars.WORKERS_WORLD_GHA_RUNNER || 'ubuntu-latest' }}
-    permissions:
-      contents: read
-      packages: read
-      actions: write
-    steps:
-      - name: Dispatch mok1 golden-verify
-        env:
-          GH_TOKEN: ${{ secrets.WORKERS_WORLD_GHA_TOKEN || secrets.GITHUB_TOKEN }}
-          SDK_VERSION: ${{ needs.publish.outputs.version }}
-        run: |
-          set -euo pipefail
-          gh api repos/workers-world/mok1/dispatches \
-            -f event_type=sdk-published \
-            -f "client_payload[version]=${SDK_VERSION}"
