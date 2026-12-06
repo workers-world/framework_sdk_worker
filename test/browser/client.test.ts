@@ -125,6 +125,54 @@ describe('runBrowserAction', () => {
         }
     });
 
+    it('posts content path and returns HTML from result', async () => {
+        let seenUrl = '';
+        const html = '<tr class="comtr" id="9"><div class="commtext">x</div></tr>';
+        const result = await runBrowserAction(
+            {
+                SVC_BROWSER_RUN: mockFetcher((url) => {
+                    seenUrl = url;
+                    return new Response(JSON.stringify({ ok: true, result: html }), {
+                        status: 200,
+                        headers: { 'X-Browser-Engine': 'chromium' },
+                    });
+                }),
+                BROWSER_RUN_AUTH_TOKEN: 'tok',
+            },
+            'content',
+            { url: 'https://news.ycombinator.com/item?id=9' },
+        );
+        expect(seenUrl).toBe('https://browser-run/internal/v1/content');
+        expect(result).toEqual({
+            ok: true,
+            action: 'content',
+            text: html,
+            engine: 'chromium',
+            browserMsUsed: undefined,
+        });
+    });
+
+    it('parses content action from platform content field', async () => {
+        const html = '<html>from-content</html>';
+        const result = await runBrowserAction(
+            {
+                SVC_BROWSER_RUN: mockFetcher(
+                    () =>
+                        new Response(JSON.stringify({ ok: true, content: html }), {
+                            status: 200,
+                        }),
+                ),
+                BROWSER_RUN_AUTH_TOKEN: 'tok',
+            },
+            'content',
+            { url: 'https://example.com' },
+        );
+        expect(result.ok).toBe(true);
+        if (result.ok && result.action === 'content') {
+            expect(result.text).toBe(html);
+        }
+    });
+
     it('returns pdf bytes on success', async () => {
         const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46]); // %PDF
         const result = await runBrowserAction(
