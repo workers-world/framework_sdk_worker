@@ -1,6 +1,6 @@
 {
   "name": "framework_sdk_worker",
-  "version": "0.4.66",
+  "version": "0.4.67",
   "description": "Cloudflare Worker 公共基座 SDK",
   "type": "module",
   "scripts": {
@@ -303,6 +303,10 @@
     "./monitor/swing": {
       "import": "./dist/monitor/swing.js",
       "types": "./dist/monitor/swing.d.ts"
+    },
+    "./cpt1/indicators": {
+      "import": "./dist/cpt1/indicators.js",
+      "types": "./dist/cpt1/indicators.d.ts"
     },
     "./perf": {
       "import": "./dist/perf.js",

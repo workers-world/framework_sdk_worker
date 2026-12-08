@@ -87,6 +87,7 @@ export default defineConfig({
         'fund/quote': 'src/fund/quote.ts',
         'monitor/threshold': 'src/monitor/threshold.ts',
         'monitor/swing': 'src/monitor/swing.ts',
+        'cpt1/indicators': 'src/cpt1/indicators.ts',
         perf: 'src/perf.ts',
         'text/cap-input': 'src/text/cap-input.ts',
         'desk/desk-signal': 'src/desk/desk-signal.ts',
