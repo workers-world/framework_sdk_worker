@@ -5,6 +5,8 @@
  * 不变量：私钥须为 PKCS#8 PEM；token 缓存提前 60s 刷新；配置缺失抛错。
  */
 
+import { resolveSecret, type SecretLike } from '../secrets/resolve.js';
+import { ghFetchWithRetry } from './client.js';
 import { GITHUB_API_VERSION } from './octokit.js';
 
 const TOKEN_CACHE = new Map<string, { token: string; expiresAtMs: number }>();
@@ -131,4 +133,127 @@ export function createGithubAppAuth(
             TOKEN_CACHE.delete(`${cacheKey}${installationId}`);
         },
     };
+}
+
+// ===== repo 级 App 身份解析（各 Worker 手写实现收敛于此） =====
+
+/** 从 env（支持 SecretLike）解析 App 配置；缺 key 返回 error 而非抛错。 */
+export async function loadGithubAppConfigFromEnv(env: {
+    GITHUB_APP_ID?: SecretLike;
+    GITHUB_APP_PRIVATE_KEY?: SecretLike;
+}): Promise<GithubAppConfig | { error: string }> {
+    const appId = (await resolveSecret(env.GITHUB_APP_ID))?.trim();
+    const privateKeyPem = (await resolveSecret(env.GITHUB_APP_PRIVATE_KEY)) ?? '';
+    if (!appId) {
+        return { error: 'github_app_id_missing' };
+    }
+    if (!privateKeyPem.trim()) {
+        return { error: 'github_app_private_key_missing' };
+    }
+    return { appId, privateKeyPem };
+}
+
+const APP_AUTH_CACHE = new Map<string, GithubAppAuth>();
+
+/** 同 appId 复用 auth 实例（installation token 自带缓存，此处只省对象构建）。 */
+export function getOrCreateGithubAppAuth(config: GithubAppConfig): GithubAppAuth {
+    const appId = requireConfig(config).appId;
+    const cached = APP_AUTH_CACHE.get(appId);
+    if (cached) {
+        return cached;
+    }
+    const auth = createGithubAppAuth(config);
+    APP_AUTH_CACHE.set(appId, auth);
+    return auth;
+}
+
+/** Test hook: reset module-level App auth cache between vitest cases. */
+export function resetGithubAppAuthCacheForTests(): void {
+    APP_AUTH_CACHE.clear();
+}
+
+/** webhook payload 里的 installation.id（无效返回 undefined）。 */
+export function parseWebhookInstallationId(payload: {
+    installation?: { id?: number };
+}): number | undefined {
+    const id = payload.installation?.id;
+    return typeof id === 'number' && id > 0 ? id : undefined;
+}
+
+/**
+ * 解析 repo 对应的 installation id：webhook hint 优先，
+ * 否则 App JWT + `GET /repos/{owner}/{repo}/installation`（带重试）。
+ */
+export async function resolveInstallationIdForRepo(input: {
+    appId: string;
+    privateKeyPem: string;
+    owner: string;
+    repo: string;
+    installationIdHint?: number;
+}): Promise<{ installationId: number } | { error: string }> {
+    const hint = input.installationIdHint;
+    if (hint !== undefined && Number.isFinite(hint) && hint > 0) {
+        return { installationId: hint };
+    }
+    const jwt = await createGithubAppJwt({
+        appId: input.appId,
+        privateKeyPem: input.privateKeyPem,
+    });
+    const url = `https://api.github.com/repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}/installation`;
+    const resp = await ghFetchWithRetry(jwt, url);
+    if (!resp) {
+        return { error: 'github_app_installation_lookup_network_error' };
+    }
+    if (resp.ok) {
+        const data = (await resp.json()) as { id?: number };
+        if (typeof data.id === 'number' && data.id > 0) {
+            return { installationId: data.id };
+        }
+        return { error: 'github_app_installation_id_invalid' };
+    }
+    if (resp.status === 404) {
+        return { error: 'github_app_not_installed_on_repo' };
+    }
+    return { error: `github_app_installation_lookup_http_${resp.status}` };
+}
+
+/** 取 installation access token（经缓存的 auth 实例）。 */
+export async function getInstallationAccessToken(input: {
+    appId: string;
+    privateKeyPem: string;
+    installationId: number;
+}): Promise<{ token: string; installationId: number } | { error: string }> {
+    if (!Number.isFinite(input.installationId) || input.installationId <= 0) {
+        return { error: 'github_app_installation_id_invalid' };
+    }
+    try {
+        const auth = getOrCreateGithubAppAuth({
+            appId: input.appId,
+            privateKeyPem: input.privateKeyPem,
+        });
+        const token = await auth.getInstallationToken(input.installationId);
+        return { token, installationId: input.installationId };
+    } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        return { error: `github_app_installation_token_failed:${message.slice(0, 200)}` };
+    }
+}
+
+/** repo → installation id → access token 一站式。 */
+export async function getInstallationAccessTokenForRepo(input: {
+    appId: string;
+    privateKeyPem: string;
+    owner: string;
+    repo: string;
+    installationIdHint?: number;
+}): Promise<{ token: string; installationId: number } | { error: string }> {
+    const install = await resolveInstallationIdForRepo(input);
+    if ('error' in install) {
+        return install;
+    }
+    return getInstallationAccessToken({
+        appId: input.appId,
+        privateKeyPem: input.privateKeyPem,
+        installationId: install.installationId,
+    });
 }
