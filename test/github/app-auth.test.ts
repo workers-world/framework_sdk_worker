@@ -1,6 +1,14 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createGithubAppAuth, createGithubAppJwt } from '../../src/github/app-auth.js';
+import {
+    createGithubAppAuth,
+    createGithubAppJwt,
+    getInstallationAccessTokenForRepo,
+    loadGithubAppConfigFromEnv,
+    parseWebhookInstallationId,
+    resetGithubAppAuthCacheForTests,
+    resolveInstallationIdForRepo,
+} from '../../src/github/app-auth.js';
 
 // 测试用 RSA 私钥（PKCS#8）：node:crypto 现场生成，仅用于单测签名验证，非生产凭证；
 // 不在仓内落 PEM 字面量（避免 gitleaks 等密钥扫描误报）
@@ -100,5 +108,97 @@ describe('createGithubAppAuth', () => {
             fetchMock,
         );
         await expect(auth.getInstallationToken(42)).rejects.toThrow(/HTTP 401/);
+    });
+});
+
+describe('resolveInstallationIdForRepo / token for repo', () => {
+    afterEach(() => {
+        resetGithubAppAuthCacheForTests();
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    it('prefers positive webhook installation hint without network', async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+        const result = await resolveInstallationIdForRepo({
+            appId: '12345',
+            privateKeyPem: PRIVATE_KEY_PEM,
+            owner: 'o',
+            repo: 'r',
+            installationIdHint: 42,
+        });
+        expect(result).toEqual({ installationId: 42 });
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('looks up installation via App JWT when no hint', async () => {
+        const fetchMock = vi.fn(async (url: string) => {
+            if (url.endsWith('/installation')) {
+                return new Response(JSON.stringify({ id: 99 }), { status: 200 });
+            }
+            return new Response(
+                JSON.stringify({
+                    token: 't',
+                    expires_at: new Date(Date.now() + 3600_000).toISOString(),
+                }),
+                { status: 201 },
+            );
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        const install = await resolveInstallationIdForRepo({
+            appId: '12345',
+            privateKeyPem: PRIVATE_KEY_PEM,
+            owner: 'o',
+            repo: 'r',
+        });
+        expect(install).toEqual({ installationId: 99 });
+        const token = await getInstallationAccessTokenForRepo({
+            appId: '12345',
+            privateKeyPem: PRIVATE_KEY_PEM,
+            owner: 'o',
+            repo: 'r',
+        });
+        expect(token).toEqual({ token: 't', installationId: 99 });
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+
+    it('maps 404 to not_installed error', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response('not found', { status: 404 })),
+        );
+        const result = await resolveInstallationIdForRepo({
+            appId: '12345',
+            privateKeyPem: PRIVATE_KEY_PEM,
+            owner: 'o',
+            repo: 'r',
+        });
+        expect(result).toEqual({ error: 'github_app_not_installed_on_repo' });
+    });
+});
+
+describe('loadGithubAppConfigFromEnv', () => {
+    it('resolves secret-like values and reports missing keys', async () => {
+        const loaded = await loadGithubAppConfigFromEnv({
+            GITHUB_APP_ID: { get: async () => '999' },
+            GITHUB_APP_PRIVATE_KEY: { get: async () => PRIVATE_KEY_PEM },
+        });
+        if (!('appId' in loaded)) {
+            throw new Error('expected config');
+        }
+        expect(loaded.appId).toBe('999');
+        expect(loaded.privateKeyPem).toContain('BEGIN');
+        expect(await loadGithubAppConfigFromEnv({})).toEqual({
+            error: 'github_app_id_missing',
+        });
+    });
+});
+
+describe('parseWebhookInstallationId', () => {
+    it('accepts positive ids only', () => {
+        expect(parseWebhookInstallationId({ installation: { id: 7 } })).toBe(7);
+        expect(parseWebhookInstallationId({ installation: { id: 0 } })).toBeUndefined();
+        expect(parseWebhookInstallationId({})).toBeUndefined();
     });
 });

@@ -1,6 +1,6 @@
 {
   "name": "framework_sdk_worker",
-  "version": "0.4.67",
+  "version": "0.4.68",
   "description": "Cloudflare Worker 公共基座 SDK",
   "type": "module",
   "scripts": {
@@ -167,6 +167,10 @@
     "./git/dev-track": {
       "import": "./dist/git/dev-track.js",
       "types": "./dist/git/dev-track.d.ts"
+    },
+    "./git/cod-dispatch": {
+      "import": "./dist/git/cod-dispatch.js",
+      "types": "./dist/git/cod-dispatch.d.ts"
     },
     "./cursor/cloud-agent": {
       "import": "./dist/cursor/cloud-agent.js",

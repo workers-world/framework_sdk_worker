@@ -52,6 +52,7 @@ export default defineConfig({
         'github/repo': 'src/github/repo.ts',
         'github/issue-closing': 'src/github/issue-closing.ts',
         'git/dev-track': 'src/git/dev-track.ts',
+        'git/cod-dispatch': 'src/git/cod-dispatch.ts',
         'cursor/cloud-agent': 'src/cursor/cloud-agent.ts',
         'agent/index': 'src/agent/index.ts',
         'io/index': 'src/io/index.ts',

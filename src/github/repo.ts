@@ -546,7 +546,7 @@ export async function createPullRequest(
     token: string,
     repo: string,
     input: NewPullRequest,
-): Promise<{ ok: boolean; prUrl?: string; error?: string }> {
+): Promise<{ ok: boolean; prUrl?: string; prNumber?: number; error?: string }> {
     const { owner, repo: name } = splitRepoFullName(repo);
     const octokit = createOctokit(token);
     try {
@@ -558,7 +558,7 @@ export async function createPullRequest(
             base: input.base,
             body: input.body,
         });
-        return { ok: true, prUrl: data.html_url };
+        return { ok: true, prUrl: data.html_url, prNumber: data.number };
     } catch (error) {
         if (httpStatus(error) === 422) {
             try {
@@ -569,9 +569,9 @@ export async function createPullRequest(
                     head: `${owner}:${input.head}`,
                     state: 'open',
                 });
-                const url = existing.data[0]?.html_url;
-                if (url) {
-                    return { ok: true, prUrl: url };
+                const existingPr = existing.data[0];
+                if (existingPr?.html_url) {
+                    return { ok: true, prUrl: existingPr.html_url, prNumber: existingPr.number };
                 }
             } catch {
                 // fall through
