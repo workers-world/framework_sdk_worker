@@ -679,8 +679,8 @@ export async function fetchCursorAgentUsage(
             error: formatCursorApiError(resp.data.error, resp.text.slice(0, 300), resp.status),
         };
     }
-    // 传 runId：优先 runs[] 中匹配 runId 的 usage（totalUsage 是整个 agent 的汇总），
-    // 找不到才回退 totalUsage；未传 runId 才直接用 totalUsage
+    // 传 runId：优先匹配 runs[].id|runId 的 usage；匹配到但全 0 / 无 usage（官方：尚未入账，可 poll）
+    // 时回退 totalUsage（带 runId 时 totalUsage 覆盖该 run + 窗口内 subagent）。未传 runId 用 totalUsage。
     const fromTotal = normalizeUsage(resp.data.totalUsage);
     const matchedRun = opts?.runId
         ? resp.data.runs?.find((r) => runUsageId(r) === opts.runId)
@@ -688,11 +688,7 @@ export async function fetchCursorAgentUsage(
     const fromMatchedRun = matchedRun?.usage ? normalizeUsage(matchedRun.usage) : null;
     const firstRunUsage = resp.data.runs?.[0]?.usage;
     const fromFirstRun = firstRunUsage ? normalizeUsage(firstRunUsage) : null;
-    const usage = opts?.runId
-        ? matchedRun
-            ? fromMatchedRun
-            : fromTotal
-        : (fromTotal ?? fromFirstRun);
+    const usage = opts?.runId ? (fromMatchedRun ?? fromTotal) : (fromTotal ?? fromFirstRun);
     return {
         ok: true,
         totalTokens: usage?.totalTokens,

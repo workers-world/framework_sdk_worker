@@ -254,6 +254,56 @@ describe('fetchCursorAgentUsage', () => {
         expect(result.usage).toBeUndefined();
     });
 
+    it('falls back to totalUsage when matched run usage is all zeros', async () => {
+        vi.stubGlobal(
+            'fetch',
+            mockFetch([
+                {
+                    status: 200,
+                    body: {
+                        totalUsage: {
+                            inputTokens: 50,
+                            outputTokens: 10,
+                            totalTokens: 60,
+                        },
+                        runs: [
+                            {
+                                id: 'r1',
+                                usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+                            },
+                        ],
+                    },
+                },
+            ]),
+        );
+        const result = await fetchCursorAgentUsage(API_KEY, 'a1', { runId: 'r1' });
+        expect(result.ok).toBe(true);
+        expect(result.totalTokens).toBe(60);
+        expect(result.usage?.inputTokens).toBe(50);
+    });
+
+    it('falls back to totalUsage when matched run has no usage object', async () => {
+        vi.stubGlobal(
+            'fetch',
+            mockFetch([
+                {
+                    status: 200,
+                    body: {
+                        totalUsage: {
+                            inputTokens: 12,
+                            outputTokens: 3,
+                            totalTokens: 15,
+                        },
+                        runs: [{ id: 'r1' }],
+                    },
+                },
+            ]),
+        );
+        const result = await fetchCursorAgentUsage(API_KEY, 'a1', { runId: 'r1' });
+        expect(result.ok).toBe(true);
+        expect(result.totalTokens).toBe(15);
+    });
+
     it('prefers the matching run usage over totalUsage when runId is passed', async () => {
         vi.stubGlobal(
             'fetch',
