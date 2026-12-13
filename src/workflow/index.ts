@@ -35,6 +35,12 @@ export {
 } from './instance-events.js';
 
 export {
+    throwIfWorkflowRunFailed,
+    type WorkflowRunFailure,
+    WorkflowRunGate,
+} from './run-outcome.js';
+
+export {
     isWorkflowStepError,
     isWorkflowStepResult,
     isWorkflowStepSkipped,
