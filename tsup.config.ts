@@ -17,6 +17,8 @@ export default defineConfig({
         'async/with-timeout': 'src/async/with-timeout.ts',
         'async/map-with-concurrency': 'src/async/map-with-concurrency.ts',
         'd1/escape-like': 'src/d1/escape-like.ts',
+        'd1/sql-in-chunks': 'src/d1/sql-in-chunks.ts',
+        'kv/config': 'src/kv/config.ts',
         'd1/tech-meta': 'src/d1/tech-meta.ts',
         'd1/resource-lock': 'src/d1/resource-lock.ts',
         'config-revision/index': 'src/config-revision/index.ts',
