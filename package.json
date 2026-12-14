@@ -1,6 +1,6 @@
 {
   "name": "framework_sdk_worker",
-  "version": "0.4.70",
+  "version": "0.4.71",
   "description": "Cloudflare Worker 公共基座 SDK",
   "type": "module",
   "scripts": {
@@ -47,6 +47,10 @@
     "./d1/resource-lock": {
       "import": "./dist/d1/resource-lock.js",
       "types": "./dist/d1/resource-lock.d.ts"
+    },
+    "./d1/sql-in-chunks": {
+      "import": "./dist/d1/sql-in-chunks.js",
+      "types": "./dist/d1/sql-in-chunks.d.ts"
     },
     "./config-revision": {
       "import": "./dist/config-revision/index.js",
@@ -107,6 +111,10 @@
     "./kv": {
       "import": "./dist/kv/dedup.js",
       "types": "./dist/kv/dedup.d.ts"
+    },
+    "./kv/config": {
+      "import": "./dist/kv/config.js",
+      "types": "./dist/kv/config.d.ts"
     },
     "./idempotency": {
       "import": "./dist/idempotency/index.js",
