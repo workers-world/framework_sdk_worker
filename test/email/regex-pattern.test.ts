@@ -28,6 +28,29 @@ describe('compileEmailPattern', () => {
         expect(() => compileEmailPattern('(?i)')).toThrow(SyntaxError);
         expect(() => compileEmailPattern('   ')).toThrow(SyntaxError);
     });
+
+    it('adds u for non-ASCII literals so Chinese substrings match', () => {
+        const re = compileEmailPattern('投资');
+        expect(re.flags).toContain('u');
+        expect(re.test('今日投资新闻')).toBe(true);
+        expect(re.test('今日Inv新闻')).toBe(false);
+    });
+
+    it('adds u for \\p{ so valid Unicode properties compile', () => {
+        const re = compileEmailPattern('\\p{Script=Han}+');
+        expect(re.flags).toContain('u');
+        expect(re.test('投资')).toBe(true);
+        expect(re.test('ABC')).toBe(false);
+    });
+
+    it('documents that \\b never matches around CJK (even with u)', () => {
+        // JS \b 只认 ASCII \w；加 u 也不救。Admin / 文档应引导 ^ 或裸子串。
+        const re = compileEmailPattern('\\b投资\\b');
+        expect(re.flags).toContain('u');
+        expect(re.test('投资')).toBe(false);
+        expect(re.test('今日投资')).toBe(false);
+        expect(compileEmailPattern('\\bHello\\b').test('Hello')).toBe(true);
+    });
 });
 
 describe('tryCompileEmailPattern', () => {

@@ -22,8 +22,18 @@ describe('decodeMimeHeader', () => {
         expect(decodeMimeHeader('=?utf-8?B?5Lit5Zu9?=')).toBe('中国');
     });
 
-    it('decodes multiple encoded words in one header', () => {
-        expect(decodeMimeHeader('=?utf-8?Q?Part1?= =?utf-8?Q?Part2?=')).toBe('Part1 Part2');
+    it('joins adjacent encoded-words without inserting spaces (RFC 2047)', () => {
+        // 相邻 encoded-word 之间的空白须删除；英文词被拆段时拼回无空格
+        expect(decodeMimeHeader('=?utf-8?Q?Part1?= =?utf-8?Q?Part2?=')).toBe('Part1Part2');
+        // 长中文主题常被客户端拆成多段 B 编码
+        expect(decodeMimeHeader('=?utf-8?B?5Lit?= =?utf-8?B?5Zu9?=')).toBe('中国');
+        expect(decodeMimeHeader('=?utf-8?B?5Lit?=\t=?utf-8?B?5Zu9?=')).toBe('中国');
+        expect(decodeMimeHeader('=?utf-8?B?5Lit?=\r\n =?utf-8?B?5Zu9?=')).toBe('中国');
+    });
+
+    it('keeps space between encoded-word and plain text', () => {
+        expect(decodeMimeHeader('=?utf-8?Q?Hello?= World')).toBe('Hello World');
+        expect(decodeMimeHeader('Prefix =?utf-8?B?5Lit5Zu9?=')).toBe('Prefix 中国');
     });
 
     it('falls back to original on invalid B payload', () => {
