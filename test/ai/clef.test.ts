@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    CLEF_FLASH_MODEL,
+    CLEF_2_MODEL,
     clefChoiceAnswer,
     clefNoulAnswer,
     clefScoreAnswer,
@@ -65,11 +65,11 @@ describe('runClefNoul', () => {
         expect(result.ok).toBe(true);
         if (result.ok) {
             expect(clefNoulAnswer(result.answers, 'is_invest_related')).toBe(true);
-            expect(result.model).toBe(CLEF_FLASH_MODEL);
+            expect(result.model).toBe(CLEF_2_MODEL);
         }
-        expect(capturedModel).toBe(CLEF_FLASH_MODEL);
+        expect(capturedModel).toBe(CLEF_2_MODEL);
         expect(capturedInput).toMatchObject({
-            model: 'clef-flash',
+            model: 'clef-2',
             state: '# title\n\nsnippet',
             questions: {
                 is_invest_related: { type: 'noul', instructions: '投资相关？' },
@@ -126,7 +126,7 @@ describe('runClefEvaluate', () => {
             run: async (_model: string, input: unknown) => {
                 capturedInput = input;
                 return {
-                    model: 'clef-flash',
+                    model: 'clef-2',
                     answers: {
                         action: {
                             type: 'choice',
@@ -175,10 +175,10 @@ describe('runClefEvaluate', () => {
             expect(clefChoiceAnswer(result.answers, 'action')).toBe('dismiss');
             expect(clefNoulAnswer(result.answers, 'is_security')).toBe(false);
             expect(clefScoreAnswer(result.answers, 'noise')).toBe(4.1);
-            expect(result.model).toBe('clef-flash');
+            expect(result.model).toBe('clef-2');
         }
         expect(capturedInput).toMatchObject({
-            model: 'clef-flash',
+            model: 'clef-2',
             questions: {
                 action: { type: 'choice' },
                 is_security: { type: 'noul' },
@@ -189,9 +189,11 @@ describe('runClefEvaluate', () => {
 
     it('allows overriding binding model id', async () => {
         let capturedModel: string | undefined;
+        let capturedInput: unknown;
         const ai = {
-            run: async (model: string) => {
+            run: async (model: string, input: unknown) => {
                 capturedModel = model;
+                capturedInput = input;
                 return { answers: {} };
             },
         };
@@ -202,5 +204,6 @@ describe('runClefEvaluate', () => {
         });
         expect(result.ok).toBe(true);
         expect(capturedModel).toBe('typesafe/jev');
+        expect(capturedInput).toMatchObject({ model: 'jev' });
     });
 });
