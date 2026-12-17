@@ -1,9 +1,15 @@
 /**
- * Clef-flash（System One / Jev 兼容）决策：直调 Workers AI，不经 llm-gateway。
- * @see https://developers.cloudflare.com/workers-ai/models/clef-flash/
+ * Clef（System One / Jev 兼容）决策：直调 Workers AI，不经 llm-gateway。
+ * 默认 Clef 2；消费仓可用 wrangler `[vars] CLEF_MODEL` 覆盖。
+ * @see https://developers.cloudflare.com/workers-ai/models/clef-2/
  */
 
+/** 默认决策模型（空 `params.model` / 空 `CLEF_MODEL` 时） */
+export const CLEF_2_MODEL = '@cf/cloudflare/clef-2';
+
+/** @deprecated 用 {@link CLEF_2_MODEL}；回滚时可经 `params.model` / `CLEF_MODEL` 指定 */
 export const CLEF_FLASH_MODEL = '@cf/cloudflare/clef-flash';
+
 export const CLEF_NOUL_THRESHOLD_DEFAULT = 0.5;
 
 export type ClefNoulQuestionDef = {
@@ -47,7 +53,7 @@ export type ClefRunResponse = {
 export type ClefEvaluateParams = {
     state: string;
     questions: Record<string, ClefQuestionDef>;
-    /** 覆盖默认 `@cf/cloudflare/clef-flash` */
+    /** 覆盖默认 {@link CLEF_2_MODEL}（如 wrangler `CLEF_MODEL`） */
     model?: string;
     /** AI Gateway / Workers AI 观测 tags */
     tags?: string[];
@@ -70,7 +76,7 @@ export type ClefNoulResult = ClefEvaluateResult;
 
 function resolveClefModelId(model?: string): string {
     const trimmed = model?.trim();
-    return trimmed && trimmed.length > 0 ? trimmed : CLEF_FLASH_MODEL;
+    return trimmed && trimmed.length > 0 ? trimmed : CLEF_2_MODEL;
 }
 
 /** Workers AI System One 入参里的短模型名（body.model） */
@@ -174,7 +180,7 @@ export async function runClefEvaluate(
 }
 
 /**
- * 直调 Clef-flash noul（薄封装 {@link runClefEvaluate}）。
+ * 直调 Clef noul（薄封装 {@link runClefEvaluate}）。
  * email-rule / deploy-tracker 既有调用面保持不变。
  */
 export async function runClefNoul(
