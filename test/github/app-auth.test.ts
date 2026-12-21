@@ -176,6 +176,24 @@ describe('resolveInstallationIdForRepo / token for repo', () => {
         });
         expect(result).toEqual({ error: 'github_app_not_installed_on_repo' });
     });
+
+    it('negative-caches 404 so a second lookup skips GitHub', async () => {
+        const fetchMock = vi.fn(async () => new Response('not found', { status: 404 }));
+        vi.stubGlobal('fetch', fetchMock);
+        const input = {
+            appId: '12345',
+            privateKeyPem: PRIVATE_KEY_PEM,
+            owner: 'ONGOING-Z',
+            repo: 'HexoBlogSources',
+        };
+        expect(await resolveInstallationIdForRepo(input)).toEqual({
+            error: 'github_app_not_installed_on_repo',
+        });
+        expect(await resolveInstallationIdForRepo(input)).toEqual({
+            error: 'github_app_not_installed_on_repo',
+        });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
 });
 
 describe('loadGithubAppConfigFromEnv', () => {

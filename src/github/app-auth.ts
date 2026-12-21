@@ -11,6 +11,38 @@ import { GITHUB_API_VERSION } from './octokit.js';
 
 const TOKEN_CACHE = new Map<string, { token: string; expiresAtMs: number }>();
 
+/** 未安装 App 的仓：进程内负缓存，避免 cron 每几分钟重复 GET /installation 打 404 span。 */
+export const GITHUB_APP_NOT_INSTALLED_TTL_MS = 6 * 60 * 60 * 1000;
+const NOT_INSTALLED_CACHE = new Map<string, number>();
+
+function notInstalledCacheKey(appId: string, owner: string, repo: string): string {
+    return `${appId}:${owner.trim().toLowerCase()}/${repo.trim().toLowerCase()}`;
+}
+
+function isNotInstalledCached(appId: string, owner: string, repo: string): boolean {
+    const key = notInstalledCacheKey(appId, owner, repo);
+    const expiresAtMs = NOT_INSTALLED_CACHE.get(key);
+    if (expiresAtMs == null) {
+        return false;
+    }
+    if (expiresAtMs <= Date.now()) {
+        NOT_INSTALLED_CACHE.delete(key);
+        return false;
+    }
+    return true;
+}
+
+function rememberNotInstalled(appId: string, owner: string, repo: string): void {
+    NOT_INSTALLED_CACHE.set(
+        notInstalledCacheKey(appId, owner, repo),
+        Date.now() + GITHUB_APP_NOT_INSTALLED_TTL_MS,
+    );
+}
+
+function forgetNotInstalled(appId: string, owner: string, repo: string): void {
+    NOT_INSTALLED_CACHE.delete(notInstalledCacheKey(appId, owner, repo));
+}
+
 export interface GithubAppConfig {
     appId: string;
     /** PKCS#8 PEM（.env 里 \n 转义会被归一化） */
@@ -170,6 +202,8 @@ export function getOrCreateGithubAppAuth(config: GithubAppConfig): GithubAppAuth
 /** Test hook: reset module-level App auth cache between vitest cases. */
 export function resetGithubAppAuthCacheForTests(): void {
     APP_AUTH_CACHE.clear();
+    TOKEN_CACHE.clear();
+    NOT_INSTALLED_CACHE.clear();
 }
 
 /** webhook payload 里的 installation.id（无效返回 undefined）。 */
@@ -193,7 +227,11 @@ export async function resolveInstallationIdForRepo(input: {
 }): Promise<{ installationId: number } | { error: string }> {
     const hint = input.installationIdHint;
     if (hint !== undefined && Number.isFinite(hint) && hint > 0) {
+        forgetNotInstalled(input.appId, input.owner, input.repo);
         return { installationId: hint };
+    }
+    if (isNotInstalledCached(input.appId, input.owner, input.repo)) {
+        return { error: 'github_app_not_installed_on_repo' };
     }
     const jwt = await createGithubAppJwt({
         appId: input.appId,
@@ -207,11 +245,13 @@ export async function resolveInstallationIdForRepo(input: {
     if (resp.ok) {
         const data = (await resp.json()) as { id?: number };
         if (typeof data.id === 'number' && data.id > 0) {
+            forgetNotInstalled(input.appId, input.owner, input.repo);
             return { installationId: data.id };
         }
         return { error: 'github_app_installation_id_invalid' };
     }
     if (resp.status === 404) {
+        rememberNotInstalled(input.appId, input.owner, input.repo);
         return { error: 'github_app_not_installed_on_repo' };
     }
     return { error: `github_app_installation_lookup_http_${resp.status}` };
