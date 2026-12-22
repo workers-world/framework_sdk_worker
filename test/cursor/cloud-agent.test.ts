@@ -454,6 +454,29 @@ describe('listCursorAgents / archiveCursorAgent', () => {
         expect(calls.some((c) => c.startsWith('POST'))).toBe(false);
     });
 
+    it('maps archive POST 400 as already_archived skip', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (url: string, init?: RequestInit) => {
+                if (String(url).endsWith('/archive') && init?.method === 'POST') {
+                    return new Response(JSON.stringify({ error: 'cannot archive' }), {
+                        status: 400,
+                    });
+                }
+                return new Response(JSON.stringify({ id: 'bc-1', status: 'ACTIVE' }), {
+                    status: 200,
+                });
+            }),
+        );
+        const skipped = await archiveCursorAgent(API_KEY, 'bc-1');
+        expect(skipped).toMatchObject({
+            ok: true,
+            result: 'already_archived',
+            id: 'bc-1',
+            status: 400,
+        });
+    });
+
     it('maps archive 404 and 503', async () => {
         vi.stubGlobal(
             'fetch',

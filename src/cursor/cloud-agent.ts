@@ -809,7 +809,7 @@ export async function listCursorAgents(
 
 /**
  * 软归档 Cloud Agent。先读状态：已 ARCHIVED 则 already_archived、不再 POST。
- * 200 幂等；404 not_found；429/5xx retryable。
+ * 200 幂等；404 not_found；POST 400 视为已不可归档（already_archived / skip）；429/5xx retryable。
  */
 export async function archiveCursorAgent(
     apiKey: SecretLike,
@@ -851,6 +851,15 @@ export async function archiveCursorAgent(
     }>(resolved, `/agents/${encoded}/archive`, { method: 'POST' });
     if (resp.status === 404) {
         return { ok: false, result: 'not_found', status: 404, retryable: false };
+    }
+    // Cursor 对已清理 / 不可再 archive 的 agent 常回 400；当 skip，避免 Observability error + 误标失败
+    if (resp.status === 400) {
+        return {
+            ok: true,
+            result: 'already_archived',
+            id: current.data.id?.trim() || id,
+            status: 400,
+        };
     }
     if (!resp.ok) {
         return {
