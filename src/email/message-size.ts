@@ -1,5 +1,6 @@
 /**
  * 邮件整封大小估算（CF Email / Resend 整封上限校验共用）。
+ * 正文/HTML 按 MIME base64 膨胀计（平台按整封 MIME 计 25MiB，UTF-8 原文会低估）；
  * 附件按 contentBase64 字符串长度计（与 MIME base64 一致）。
  */
 
@@ -22,7 +23,15 @@ export function utf8ByteLength(text: string): number {
     return new TextEncoder().encode(text).length;
 }
 
-/** 估算整封邮件字节数：正文 + 附件 base64 + 固定余量 */
+/** MIME 文本段按 base64 计长（含 UTF-8 多字节）；空串为 0 */
+export function estimateMimeTextBytes(text: string): number {
+    if (!text) {
+        return 0;
+    }
+    return estimateBase64Length(utf8ByteLength(text));
+}
+
+/** 估算整封邮件字节数：正文/HTML MIME 膨胀 + 附件 base64 + 固定余量 */
 export function estimateEmailMessageBytes(
     body?: string,
     html?: string,
@@ -30,10 +39,10 @@ export function estimateEmailMessageBytes(
 ): number {
     let total = EMAIL_MESSAGE_SIZE_OVERHEAD_BYTES;
     if (body) {
-        total += utf8ByteLength(body);
+        total += estimateMimeTextBytes(body);
     }
     if (html) {
-        total += utf8ByteLength(html);
+        total += estimateMimeTextBytes(html);
     }
     if (attachments?.length) {
         for (const a of attachments) {
