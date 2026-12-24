@@ -3,6 +3,7 @@ import { linkifyPlainTextEmail } from '../../src/email/linkify-plain-text.js';
 import {
     estimateBase64Length,
     estimateEmailMessageBytes,
+    estimateMimeTextBytes,
     parseEmailMaxMessageBytes,
 } from '../../src/email/message-size.js';
 import { extractEmailAddress, isAllowedSender } from '../../src/email/sender-allowlist.js';
@@ -29,7 +30,7 @@ describe('linkify / message-size extras', () => {
     it('counts html attachments and parses env bytes', () => {
         expect(
             estimateEmailMessageBytes(undefined, '<p>x</p>', [{ contentBase64: 'abcd' }]),
-        ).toBeGreaterThan(2048);
+        ).toBeGreaterThan(2048 + estimateMimeTextBytes('<p>x</p>') - 1);
         expect(parseEmailMaxMessageBytes(undefined)).toBe(25 * 1024 * 1024);
         expect(parseEmailMaxMessageBytes('  ')).toBe(25 * 1024 * 1024);
         expect(parseEmailMaxMessageBytes('0')).toBe(25 * 1024 * 1024);
