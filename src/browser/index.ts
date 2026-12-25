@@ -6,6 +6,7 @@ export type {
     BrowserAddScriptTag,
     BrowserAddStyleTag,
     BrowserGotoOptions,
+    BrowserRateLimitGate,
     BrowserRunEnv,
 } from './client.js';
 export {

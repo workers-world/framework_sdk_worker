@@ -22,6 +22,8 @@ export type BrowserActionFailReason =
     | 'config'
     | 'empty';
 
+export type BrowserRateLimitGate = 'cooldown' | 'min_interval' | 'slot_busy';
+
 export interface BrowserGotoOptions {
     waitUntil?: 'load' | 'domcontentloaded' | 'networkidle0' | 'networkidle2';
     timeout?: number;
@@ -81,6 +83,7 @@ export type BrowserActionResult =
           failReason: BrowserActionFailReason;
           status?: number;
           retryAfterSec?: number;
+          rateLimitGate?: BrowserRateLimitGate;
           engine?: string;
       };
 
@@ -89,6 +92,14 @@ interface BrowserErrorBody {
     error?: string;
     code?: string;
     failReason?: string;
+    gate?: string;
+}
+
+function parseRateLimitGate(raw: string | undefined): BrowserRateLimitGate | undefined {
+    if (raw === 'cooldown' || raw === 'min_interval' || raw === 'slot_busy') {
+        return raw;
+    }
+    return undefined;
 }
 
 interface BrowserTextBody {
@@ -204,6 +215,7 @@ export async function runBrowserAction(
                 failReason,
                 status: resp.status,
                 retryAfterSec,
+                rateLimitGate: parseRateLimitGate(data?.gate),
                 engine,
             };
         }

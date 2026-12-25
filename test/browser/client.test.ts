@@ -83,7 +83,12 @@ describe('runBrowserAction', () => {
                 SVC_BROWSER_RUN: mockFetcher(
                     () =>
                         new Response(
-                            JSON.stringify({ ok: false, error: 'busy', code: 'rate_limit' }),
+                            JSON.stringify({
+                                ok: false,
+                                error: 'slot denied gate=slot_busy',
+                                code: 'rate_limit',
+                                gate: 'slot_busy',
+                            }),
                             {
                                 status: 429,
                                 headers: { 'Retry-After': '30' },
@@ -100,6 +105,7 @@ describe('runBrowserAction', () => {
             expect(result.failReason).toBe('rate_limit');
             expect(result.status).toBe(429);
             expect(result.retryAfterSec).toBe(30);
+            expect(result.rateLimitGate).toBe('slot_busy');
         }
     });
 

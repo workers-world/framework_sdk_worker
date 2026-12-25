@@ -1,3 +1,5 @@
+export { r2ObjectExists } from './exists.js';
+
 export interface R2PutOptions {
     contentType: string;
     customMetadata?: Record<string, string>;
