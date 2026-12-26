@@ -1,6 +1,6 @@
 {
   "name": "framework_sdk_worker",
-  "version": "0.4.77",
+  "version": "0.4.78",
   "description": "Cloudflare Worker 公共基座 SDK",
   "type": "module",
   "scripts": {
@@ -387,6 +387,18 @@
     "./evaluation/quality-code-targets": {
       "import": "./dist/evaluation/quality-code-targets.js",
       "types": "./dist/evaluation/quality-code-targets.d.ts"
+    },
+    "./evaluation/result": {
+      "import": "./dist/evaluation/result.js",
+      "types": "./dist/evaluation/result.d.ts"
+    },
+    "./evaluation/harness": {
+      "import": "./dist/evaluation/harness.js",
+      "types": "./dist/evaluation/harness.d.ts"
+    },
+    "./evaluation/wave1-suite": {
+      "import": "./dist/evaluation/wave1-suite.js",
+      "types": "./dist/evaluation/wave1-suite.d.ts"
     },
     "./observability/worker-invocation-id": {
       "import": "./dist/observability/worker-invocation-id.js",

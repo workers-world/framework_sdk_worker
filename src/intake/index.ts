@@ -66,6 +66,7 @@ export {
     INTAKE_KIND_AGENT_DIAGNOSTICS,
     INTAKE_KIND_DESK_DRAFT_QUALITY,
     INTAKE_KIND_DESK_OBS_DUMP,
+    INTAKE_KIND_OPS_DLQ,
     INTAKE_KIND_OPS_ERROR,
     INTAKE_KIND_OPT_LATENCY_DIGEST,
     INTAKE_KIND_OPT_SLOW_TRACE,
@@ -141,6 +142,7 @@ export {
     intakePublishScope,
     resolveHopFromPublishScope,
 } from './publish-scope.js';
+export { isDeadLetterQueueName, publishQueueDlqIntake } from './queue-dlq.js';
 export {
     type IntakeEnv,
     intakePublishPost,
