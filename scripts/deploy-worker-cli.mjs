@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Workers 远端 deploy/preview 门户：自动 wrangler ↔ cf（见 cloudflare.config.ts）。
- * BUILD_* 透传仅 wrangler deploy 路径（cf deploy 无 --var，/v1/meta 在 cf 仓需 config 侧处理）。
+ * BUILD_*：wrangler 路径用 --var；cf 路径无 --var，--build-meta 时写入 BUILD_* 环境变量，
+ * 由 cloudflare.config.ts 的 bindings.text(process.env.BUILD_*) 读取。
  */
 import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -30,12 +31,18 @@ export function resolveDeployRuntime(cwd, env = process.env) {
  * @param {ProcessEnv} env
  * @returns {string[]}
  */
-export function buildBuildMetaWranglerArgs(env = process.env) {
-	const sha = (env.WORKERS_CI_COMMIT_SHA ?? "").trim();
-	const branch = (env.WORKERS_CI_BRANCH ?? "master").trim() || "master";
+export function resolveBuildMeta(env = process.env) {
+	const sha = (env.WORKERS_CI_COMMIT_SHA ?? env.BUILD_COMMIT_SHA ?? "").trim();
+	const branch =
+		(env.WORKERS_CI_BRANCH ?? env.BUILD_BRANCH ?? "master").trim() || "master";
 	const time =
 		(env.BUILD_TIME ?? "").trim() ||
 		new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+	return { sha, branch, time };
+}
+
+export function buildBuildMetaWranglerArgs(env = process.env) {
+	const { sha, branch, time } = resolveBuildMeta(env);
 	return [
 		`--var`,
 		`BUILD_COMMIT_SHA:${sha}`,
@@ -44,6 +51,21 @@ export function buildBuildMetaWranglerArgs(env = process.env) {
 		`--var`,
 		`BUILD_TIME:${time}`,
 	];
+}
+
+/**
+ * cf deploy 无 --var。把 BUILD_* 写入 env，供 cloudflare.config.ts 读取。
+ * @param {ProcessEnv} env
+ * @returns {ProcessEnv}
+ */
+export function applyBuildMetaEnv(env = process.env) {
+	const { sha, branch, time } = resolveBuildMeta(env);
+	return {
+		...env,
+		BUILD_COMMIT_SHA: sha,
+		BUILD_BRANCH: branch,
+		BUILD_TIME: time,
+	};
 }
 
 /**
@@ -76,6 +98,7 @@ export function parseDeployCliArgs(argv) {
 export function runWorkersDeployCli(mode, cwd, argv, env = process.env) {
 	const { buildMeta, passthrough } = parseDeployCliArgs(argv);
 	const runtime = resolveDeployRuntime(cwd, env);
+	const childEnv = runtime === "cf" && buildMeta ? applyBuildMetaEnv(env) : env;
 
 	let cmd;
 	let args;
@@ -97,7 +120,7 @@ export function runWorkersDeployCli(mode, cwd, argv, env = process.env) {
 
 	const result = spawnSync("npx", ["--yes", cmd, ...args], {
 		cwd,
-		env, // NOSONAR javascript:S4036 — CI/dev PATH required for npx wrangler/cf resolution
+		env: childEnv, // NOSONAR javascript:S4036 — CI/dev PATH required for npx wrangler/cf resolution
 		stdio: "inherit",
 		shell: false,
 	});

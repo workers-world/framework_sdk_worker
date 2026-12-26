@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+    applyBuildMetaEnv,
     buildBuildMetaWranglerArgs,
     parseDeployCliArgs,
     resolveDeployRuntime,
@@ -42,6 +43,17 @@ describe('deploy-worker-cli', () => {
             '--var',
             'BUILD_TIME:2026-09-30T04:00:00Z',
         ]);
+    });
+
+    it('applyBuildMetaEnv writes BUILD_* for cf deploy', () => {
+        const env = applyBuildMetaEnv({
+            WORKERS_CI_COMMIT_SHA: ' abc ',
+            WORKERS_CI_BRANCH: 'dev_00_02_00',
+            BUILD_TIME: '2026-09-30T04:00:00Z',
+        });
+        expect(env.BUILD_COMMIT_SHA).toBe('abc');
+        expect(env.BUILD_BRANCH).toBe('dev_00_02_00');
+        expect(env.BUILD_TIME).toBe('2026-09-30T04:00:00Z');
     });
 
     it('parseDeployCliArgs handles --build-meta and passthrough', () => {
