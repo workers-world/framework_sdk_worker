@@ -119,6 +119,8 @@ export interface CfAgentsRefBlockData {
 
 export interface ObservabilityRefBlockData {
     cfRequestId?: string;
+    /** fetch 的 Ray ID；与 $metadata.requestId 不是同一过滤键，勿互相冒充 */
+    cfRay?: string;
     traceUrl?: string;
     note?: string;
 }

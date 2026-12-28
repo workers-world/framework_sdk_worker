@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    buildObservabilityRefBlock,
     hasIntakeHopMeta,
     intakeMergeHopMeta,
     intakeMergeHopMetaIntoEvent,
@@ -71,5 +72,48 @@ describe('intakeMergeHopMetaIntoEvent / payloadHasHopPointer', () => {
         expect(payloadHasHopPointer(event.payload)).toBe(false);
         const next = intakeMergeHopMetaIntoEvent(event, { invocationId: 'INV' });
         expect(payloadHasHopPointer(next.payload)).toBe(true);
+    });
+
+    it('treats cfRay as hop pointer without impersonating requestId', () => {
+        expect(
+            payloadHasHopPointer({
+                payloadVersion: 2,
+                index: { worker: 'tal1', cfRay: '57d55f210d7b95f3' },
+                blocks: [],
+            }),
+        ).toBe(true);
+        expect(
+            payloadHasHopPointer({
+                payloadVersion: 2,
+                index: { worker: 'tal1' },
+                blocks: [
+                    {
+                        id: 'obs-hop',
+                        type: INTAKE_BLOCK_OBSERVABILITY_REF,
+                        data: { cfRay: '57d55f210d7b95f3' },
+                    },
+                ],
+            }),
+        ).toBe(true);
+        expect(payloadHasHopPointer({ cfRay: '57d55f210d7b95f3' })).toBe(true);
+        expect(normalizeHopRequestId({ cfRay: '57d55f210d7b95f3' })).toBeUndefined();
+    });
+});
+
+describe('buildObservabilityRefBlock', () => {
+    it('writes cfRay without copying it into cfRequestId', () => {
+        const block = buildObservabilityRefBlock('obs-hop', { cfRay: '57d55f210d7b95f3' });
+        expect(block?.data).toEqual({ cfRay: '57d55f210d7b95f3' });
+    });
+
+    it('keeps note-only blocks for traces without ray or request id', () => {
+        const block = buildObservabilityRefBlock('obs-hop', {
+            note: 'tal1-tail: 经典 TraceItem 无 invocationId；已附 durableObjectId / eventTimestamp',
+        });
+        expect(block?.data).toMatchObject({
+            note: 'tal1-tail: 经典 TraceItem 无 invocationId；已附 durableObjectId / eventTimestamp',
+        });
+        expect((block?.data as { cfRequestId?: string } | undefined)?.cfRequestId).toBeUndefined();
+        expect((block?.data as { cfRay?: string } | undefined)?.cfRay).toBeUndefined();
     });
 });
