@@ -186,7 +186,7 @@ describe('issue helpers', () => {
         expect(JSON.parse(String(init.body))).toEqual({ body: 'new body' });
     });
 
-    it('uploadIssueAttachment aborts when Contents GET returns 5xx (no blind PUT)', async () => {
+    it('uploadIssueAttachment aborts when sha probe fails (no blind PUT)', async () => {
         const spy = vi.fn(async (url: string, init?: RequestInit) => {
             const u = String(url);
             if (
@@ -214,9 +214,9 @@ describe('issue helpers', () => {
                     headers: { 'content-type': 'application/json' },
                 });
             }
-            if (u.includes('/contents/')) {
-                return new Response('bad gateway', {
-                    status: 502,
+            if (u.includes('/graphql')) {
+                return new Response('forbidden', {
+                    status: 403,
                     headers: { 'content-type': 'application/json' },
                 });
             }
@@ -272,9 +272,9 @@ describe('issue helpers', () => {
                     { status: 201, headers: { 'content-type': 'application/json' } },
                 );
             }
-            if (u.includes('/contents/')) {
-                return new Response('nf', {
-                    status: 404,
+            if (u.includes('/graphql')) {
+                return new Response(JSON.stringify({ data: { repository: { object: null } } }), {
+                    status: 200,
                     headers: { 'content-type': 'application/json' },
                 });
             }
@@ -306,6 +306,13 @@ describe('issue helpers', () => {
                     String(c[0]).includes('/contents/') && (c[1] as RequestInit)?.method === 'PUT',
             ),
         ).toBe(true);
+        expect(spy.mock.calls.some((c) => String(c[0]).includes('/graphql'))).toBe(true);
+        expect(
+            spy.mock.calls.some(
+                (c) =>
+                    String(c[0]).includes('/contents/') && (c[1] as RequestInit)?.method !== 'PUT',
+            ),
+        ).toBe(false);
     });
 
     it('uploadIssueAttachment returns user-attachments url when upload succeeds', async () => {
