@@ -188,6 +188,7 @@ export function buildOpsErrorIntake(input: {
             worker: input.worker,
             ...(hopRequestId ? { requestId: hopRequestId } : {}),
             ...(input.hop?.traceId?.trim() ? { traceId: input.hop.traceId.trim() } : {}),
+            ...(input.hop?.cfRay?.trim() ? { cfRay: input.hop.cfRay.trim() } : {}),
         },
         blocks,
     };

@@ -59,6 +59,25 @@ describe('buildOpsErrorIntake', () => {
         expect(items.nested).toBe(JSON.stringify({ a: 1 }));
         expect(items.skip).toBeUndefined();
     });
+
+    it('writes hop.cfRay to index and Workers trace without filling requestId', () => {
+        const event = buildOpsErrorIntake({
+            producer: 'tal1',
+            worker: 'dsp1',
+            reason: 'uncaught_exception',
+            error: 'boom',
+            hop: { cfRay: '57d55f210d7b95f3', scriptName: 'dsp1' },
+        });
+        const payload = event.payload as {
+            index: { requestId?: string; cfRay?: string };
+            blocks: Array<{ type: string; data?: { cfRay?: string; cfRequestId?: string } }>;
+        };
+        expect(payload.index.cfRay).toBe('57d55f210d7b95f3');
+        expect(payload.index.requestId).toBeUndefined();
+        const obs = payload.blocks.find((b) => b.type === 'intake.observability_ref');
+        expect(obs?.data?.cfRay).toBe('57d55f210d7b95f3');
+        expect(obs?.data?.cfRequestId).toBeUndefined();
+    });
 });
 
 describe('buildQualityClusterIntake', () => {

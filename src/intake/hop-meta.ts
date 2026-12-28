@@ -46,11 +46,18 @@ export function hasIntakeHopMeta(meta: IntakeHopMeta | undefined | null): boolea
     );
 }
 
-/** payload 是否已有可检索 hop（index.requestId 或 observability_ref） */
+function nonEmptyString(value: unknown): string | undefined {
+    if (typeof value !== 'string') {
+        return undefined;
+    }
+    const trimmed = value.trim();
+    return trimmed || undefined;
+}
+
+/** payload 是否已有可检索 hop（requestId / cfRay / observability_ref） */
 export function payloadHasHopPointer(payload: Record<string, unknown>): boolean {
     if (isIntakePayloadEnvelope(payload)) {
-        const req = payload.index.requestId;
-        if (typeof req === 'string' && req.trim()) {
+        if (nonEmptyString(payload.index.requestId) || nonEmptyString(payload.index.cfRay)) {
             return true;
         }
         return payload.blocks.some((b) => {
@@ -58,11 +65,10 @@ export function payloadHasHopPointer(payload: Record<string, unknown>): boolean 
                 return false;
             }
             const data = b.data as ObservabilityRefBlockData | undefined;
-            return Boolean(data?.cfRequestId?.trim());
+            return Boolean(nonEmptyString(data?.cfRequestId) || nonEmptyString(data?.cfRay));
         });
     }
-    const top = payload.requestId;
-    return typeof top === 'string' && top.trim().length > 0;
+    return Boolean(nonEmptyString(payload.requestId) || nonEmptyString(payload.cfRay));
 }
 
 export function buildObservabilityRefBlock(
@@ -71,11 +77,13 @@ export function buildObservabilityRefBlock(
     options?: { title?: string },
 ): IntakeEvidenceBlock | null {
     const cfRequestId = normalizeHopRequestId(meta);
-    if (!cfRequestId && !meta.note?.trim()) {
+    const cfRay = meta.cfRay?.trim() || undefined;
+    if (!cfRequestId && !cfRay && !meta.note?.trim()) {
         return null;
     }
     const data: ObservabilityRefBlockData = {
         ...(cfRequestId ? { cfRequestId } : {}),
+        ...(cfRay ? { cfRay } : {}),
         ...(meta.note?.trim() ? { note: meta.note.trim() } : {}),
     };
     return {
@@ -144,7 +152,8 @@ function appendObsIfMissing(
     meta: IntakeHopMeta,
 ): IntakeEvidenceBlock[] {
     const requestId = normalizeHopRequestId(meta);
-    if (!requestId) {
+    const cfRay = meta.cfRay?.trim() || undefined;
+    if (!requestId && !cfRay) {
         return blocks;
     }
     const already = blocks.some((b) => {
@@ -152,7 +161,11 @@ function appendObsIfMissing(
             return false;
         }
         const data = b.data as ObservabilityRefBlockData | undefined;
-        return data?.cfRequestId === requestId || b.id === OBS_BLOCK_ID;
+        return (
+            (requestId != null && data?.cfRequestId === requestId) ||
+            (cfRay != null && data?.cfRay === cfRay) ||
+            b.id === OBS_BLOCK_ID
+        );
     });
     if (already) {
         return blocks;
