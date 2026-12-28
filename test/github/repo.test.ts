@@ -94,9 +94,8 @@ describe('github/repo', () => {
             'fetch',
             vi.fn(async (url: string, init?: RequestInit) => {
                 calls.push({ url, init });
-                const method = (init?.method ?? 'GET').toUpperCase();
-                if (method === 'GET') {
-                    return json({}, 404);
+                if (String(url).includes('/graphql')) {
+                    return json({ data: { repository: { object: null } } });
                 }
                 return json({}, 200);
             }),
@@ -104,7 +103,13 @@ describe('github/repo', () => {
         await expect(
             upsertRepoFile(TOKEN, REPO, 'a.md', 'hello 你好', 'msg', 'feat'),
         ).resolves.toBe(true);
-        const putBody = JSON.parse(String(calls[1]?.init?.body)) as {
+        expect(calls.some((c) => c.url.includes('/contents/') && c.init?.method !== 'PUT')).toBe(
+            false,
+        );
+        const putCall = calls.find(
+            (c) => c.url.includes('/contents/') && (c.init?.method ?? '').toUpperCase() === 'PUT',
+        );
+        const putBody = JSON.parse(String(putCall?.init?.body)) as {
             content: string;
             sha?: string;
         };
@@ -116,16 +121,32 @@ describe('github/repo', () => {
             'fetch',
             vi.fn(async (url: string, init?: RequestInit) => {
                 calls.push({ url, init });
-                const method = (init?.method ?? 'GET').toUpperCase();
-                if (method === 'GET') {
-                    return json({ sha: 'old' });
+                if (String(url).includes('/graphql')) {
+                    return json({
+                        data: { repository: { object: { __typename: 'Blob', oid: 'old' } } },
+                    });
                 }
                 return json({}, 200);
             }),
         );
         await expect(upsertRepoFile(TOKEN, REPO, 'a.md', 'x', 'msg', 'feat')).resolves.toBe(true);
-        const update = JSON.parse(String(calls[1]?.init?.body)) as { sha?: string };
+        const updateCall = calls.find(
+            (c) => c.url.includes('/contents/') && (c.init?.method ?? '').toUpperCase() === 'PUT',
+        );
+        const update = JSON.parse(String(updateCall?.init?.body)) as { sha?: string };
         expect(update.sha).toBe('old');
+    });
+
+    it('upsertRepoFile returns false when sha probe fails', async () => {
+        const spy = vi.fn(async (url: string) => {
+            if (String(url).includes('/graphql')) {
+                return json({ message: 'forbidden' }, 403);
+            }
+            return json({}, 200);
+        });
+        vi.stubGlobal('fetch', spy);
+        await expect(upsertRepoFile(TOKEN, REPO, 'a.md', 'x', 'msg', 'feat')).resolves.toBe(false);
+        expect(spy.mock.calls.some((c) => String(c[0]).includes('/contents/'))).toBe(false);
     });
 
     it('createPullRequest returns html_url on success', async () => {

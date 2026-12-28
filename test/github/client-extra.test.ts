@@ -173,9 +173,9 @@ describe('github client extra branches', () => {
                     { status: 201, headers: { 'content-type': 'application/json' } },
                 );
             }
-            if (u.includes('/contents/')) {
-                return new Response('nf', {
-                    status: 404,
+            if (u.includes('/graphql')) {
+                return new Response(JSON.stringify({ data: { repository: { object: null } } }), {
+                    status: 200,
                     headers: { 'content-type': 'application/json' },
                 });
             }
@@ -228,11 +228,13 @@ describe('github client extra branches', () => {
                     { status: 200, headers: { 'content-type': 'application/json' } },
                 );
             }
-            if (u.includes('/contents/')) {
-                return new Response(JSON.stringify({ sha: 'abc' }), {
-                    status: 200,
-                    headers: { 'content-type': 'application/json' },
-                });
+            if (u.includes('/graphql')) {
+                return new Response(
+                    JSON.stringify({
+                        data: { repository: { object: { __typename: 'Blob', oid: 'abc' } } },
+                    }),
+                    { status: 200, headers: { 'content-type': 'application/json' } },
+                );
             }
             return new Response('no', {
                 status: 404,
@@ -271,6 +273,12 @@ describe('github client extra branches', () => {
                     headers: { 'content-type': 'application/json' },
                 });
             }
+            if (u.includes('/graphql')) {
+                return new Response(JSON.stringify({ data: { repository: { object: null } } }), {
+                    status: 200,
+                    headers: { 'content-type': 'application/json' },
+                });
+            }
             return new Response('nf', {
                 status: 404,
                 headers: { 'content-type': 'application/json' },
@@ -301,6 +309,12 @@ describe('github client extra branches', () => {
             if (init?.method === 'PUT') {
                 return new Response('{}', {
                     status: 201,
+                    headers: { 'content-type': 'application/json' },
+                });
+            }
+            if (u.includes('/graphql')) {
+                return new Response(JSON.stringify({ data: { repository: { object: null } } }), {
+                    status: 200,
                     headers: { 'content-type': 'application/json' },
                 });
             }

@@ -7,6 +7,7 @@
  */
 
 import { createOctokit, GITHUB_API_VERSION, splitRepoFullName } from './octokit.js';
+import { probeRepoFileSha } from './repo-file-sha.js';
 
 const RETRY_DELAYS_MS = [1000, 2000];
 
@@ -401,26 +402,13 @@ export async function uploadIssueAttachment(
     const branch = input.branch?.trim() || meta.defaultBranch;
 
     try {
+        const probed = await probeRepoFileSha(token, repo, path, branch);
+        // 探测不可判定：盲 PUT 会 422（已存在缺 sha）或误覆盖，中止
+        if (!probed.ok) {
+            return null;
+        }
         const { owner, repo: name } = splitRepoFullName(repo);
         const octokit = createOctokit(token, { retryWrite: true });
-        let existingSha: string | undefined;
-        try {
-            const existing = await octokit.rest.repos.getContent({
-                owner,
-                repo: name,
-                path,
-                ref: branch,
-            });
-            if (!Array.isArray(existing.data) && 'sha' in existing.data) {
-                existingSha = existing.data.sha;
-            }
-        } catch (error) {
-            // GET 不可判定（网络错误 / 5xx 等非 404）：盲 PUT 会 422（已存在缺 sha）或误覆盖，中止
-            if (httpStatus(error) !== 404) {
-                return null;
-            }
-        }
-
         const { data: putData } = await octokit.rest.repos.createOrUpdateFileContents({
             owner,
             repo: name,
@@ -428,7 +416,7 @@ export async function uploadIssueAttachment(
             message: `sch1: attach intake evidence for #${issueNumber} (${filename})`,
             content: bytesToBase64(input.bytes),
             branch,
-            ...(existingSha ? { sha: existingSha } : {}),
+            ...(probed.sha ? { sha: probed.sha } : {}),
         });
         const url =
             putData.content?.download_url ?? putData.content?.html_url ?? putData.commit?.html_url;
@@ -452,3 +440,4 @@ export async function getRepoHtmlUrl(token: string, repo: string): Promise<strin
 }
 
 export { createOctokit, GITHUB_API_VERSION, splitRepoFullName } from './octokit.js';
+export { type ProbeRepoFileShaResult, probeRepoFileSha } from './repo-file-sha.js';

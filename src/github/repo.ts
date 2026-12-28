@@ -1,12 +1,15 @@
 /**
  * GitHub 仓库操作：建分支、upsert 文件、建/合 PR、搜索 Issue（provider B 自托管执行用）。
  * 上游：sch1（selfhosted provider / 可配置自动合入）、deploy-tracker。
- * 下游：Octokit REST（api.github.com）；GraphQL markReady 仍走 ghFetch。
+ * 下游：Octokit REST（api.github.com）；GraphQL markReady 仍走 ghFetch；文件 sha 探测见 repo-file-sha。
  * 不变量：token 由调用方传入（PAT 或 App installation token）；建分支/建 PR 幂等
  * （422 已存在视为成功并回查既有资源）；文件内容 base64 UTF-8。
  */
 import { ghFetch } from './client.js';
 import { createOctokit, splitRepoFullName } from './octokit.js';
+import { probeRepoFileSha } from './repo-file-sha.js';
+
+export { type ProbeRepoFileShaResult, probeRepoFileSha } from './repo-file-sha.js';
 
 function toBase64Utf8(content: string): string {
     const bytes = new TextEncoder().encode(content);
@@ -87,7 +90,7 @@ export async function createBranch(
     }
 }
 
-/** upsert 单个文件：已存在则带 sha 更新（幂等） */
+/** upsert 单个文件：已存在则带 sha 更新（幂等）。sha 探测失败不盲 PUT。 */
 export async function upsertRepoFile(
     token: string,
     repo: string,
@@ -97,22 +100,12 @@ export async function upsertRepoFile(
     branch: string,
 ): Promise<boolean> {
     try {
+        const probed = await probeRepoFileSha(token, repo, path, branch);
+        if (!probed.ok) {
+            return false;
+        }
         const { owner, repo: name } = splitRepoFullName(repo);
         const octokit = createOctokit(token);
-        let existingSha: string | undefined;
-        try {
-            const existing = await octokit.rest.repos.getContent({
-                owner,
-                repo: name,
-                path,
-                ref: branch,
-            });
-            if (!Array.isArray(existing.data) && 'sha' in existing.data) {
-                existingSha = existing.data.sha;
-            }
-        } catch {
-            // 不存在则新建
-        }
         await octokit.rest.repos.createOrUpdateFileContents({
             owner,
             repo: name,
@@ -120,7 +113,7 @@ export async function upsertRepoFile(
             message,
             content: toBase64Utf8(content),
             branch,
-            ...(existingSha ? { sha: existingSha } : {}),
+            ...(probed.sha ? { sha: probed.sha } : {}),
         });
         return true;
     } catch {
