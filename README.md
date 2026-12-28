@@ -52,16 +52,15 @@ registerMetaRoute(app, { workerName: 'invest-rss-worker' });
 // Bearer: RULES_ADMIN_TOKEN（可改 authEnvKey）
 ```
 
-`wrangler.toml` 建议：
+`cloudflare.config.ts` 建议（`cf deploy` 无 `--var`；门户 `--build-meta` 会写入 `BUILD_*` 环境变量）：
 
-```toml
-[vars]
-BUILD_COMMIT_SHA = ""   # CF Builds / CI 注入
-BUILD_BRANCH = "master"
-BUILD_TIME = ""
-
-[version_metadata]
-binding = "CF_VERSION_METADATA"
+```ts
+BUILD_COMMIT_SHA: bindings.text((process.env.BUILD_COMMIT_SHA ?? "").trim()),
+BUILD_BRANCH: bindings.text((process.env.BUILD_BRANCH ?? "master").trim() || "master"),
+BUILD_TIME: bindings.text((process.env.BUILD_TIME ?? "").trim()),
+CF_VERSION_METADATA: bindings.versionMetadata(),
 ```
+
+存量未迁仓仍可用 wrangler `[vars]` + `wrangler deploy --var`。
 
 响应不含 env/secret 值；部署 inventory / env 指纹仍由 deploy-tracker + CF API 负责。

@@ -11,6 +11,10 @@ export interface AiRunOptions {
     requestTimeoutMs?: number;
     eventId?: string;
     metadata?: Record<string, string | number | boolean | null | bigint>;
+    /** AI Gateway 响应缓存 TTL（秒）；仅幂等摘要路径开启 */
+    cacheTtl?: number;
+    /** 跳过 Gateway 缓存；投资决策路径必须 skip */
+    skipCache?: boolean;
 }
 
 export function resolveGatewayId(gatewayId?: string): string {
@@ -110,6 +114,12 @@ function applyRunExtras(
     }
     if (extras.metadata) {
         gateway.metadata = extras.metadata;
+    }
+    if (extras.skipCache === true) {
+        gateway.skipCache = true;
+    } else if (typeof extras.cacheTtl === 'number' && extras.cacheTtl > 0) {
+        gateway.cacheTtl = Math.floor(extras.cacheTtl);
+        gateway.skipCache = false;
     }
     if (Object.keys(gateway).length > 0) {
         options.gateway = gateway;

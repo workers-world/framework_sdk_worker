@@ -4,7 +4,7 @@
  * 字段分两类：
  * - 人工声明：type（身份枚举）、npm（发布名覆盖）——人工维护；
  * - 管道派生：deps（工作区内依赖的仓名）——由 `ww wt deps --sync` 从源数据
- *   （package.json 依赖、wrangler.toml services、workflow uses）扫描生成，
+ *   （package.json 依赖、cloudflare.config.ts / wrangler services、workflow uses）扫描生成，
  *   人工勿手改；即 源数据 + 管道 = meta json。
  *
  * 每个仓库根目录放一份 `.ww-repo.json`；消费方（ww wt bump-sdk / ww wt deps、
@@ -36,7 +36,7 @@ export interface RepoMeta {
     npm?: string;
     /**
      * 工作区内依赖的仓库名（扁平有序列表，去重）。派生字段：由 `ww wt deps --sync` 管道
-     * 从源数据（package.json 依赖 / wrangler.toml services / workflow uses）扫描生成，
+     * 从源数据（package.json 依赖 / cloudflare.config.ts 或 wrangler services / workflow uses）扫描生成，
      * 人工勿维护；人工只声明 type / npm。
      */
     deps?: string[];

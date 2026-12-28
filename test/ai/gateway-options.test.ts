@@ -10,15 +10,33 @@ describe('aiGatewayRunOptions', () => {
                 requestTimeoutMs: 25_000,
                 tags: ['desk:draft-gen', 'trace:abc'],
                 eventId: 'evt-1',
+                cacheTtl: 3600,
             },
         ) as {
             tags?: string[];
-            gateway: { id: string; requestTimeoutMs?: number; eventId?: string };
+            gateway: {
+                id: string;
+                requestTimeoutMs?: number;
+                eventId?: string;
+                cacheTtl?: number;
+                skipCache?: boolean;
+            };
         };
         expect(options.gateway.id).toBe('gtw_invest');
         expect(options.gateway.requestTimeoutMs).toBe(25_000);
         expect(options.gateway.eventId).toBe('evt-1');
+        expect(options.gateway.cacheTtl).toBe(3600);
+        expect(options.gateway.skipCache).toBe(false);
         expect(options.tags).toEqual(['desk:draft-gen', 'trace:abc']);
+    });
+
+    it('skipCache 优先于 cacheTtl', () => {
+        const options = aiGatewayRunOptions(undefined, {
+            cacheTtl: 3600,
+            skipCache: true,
+        }) as { gateway: { cacheTtl?: number; skipCache?: boolean } };
+        expect(options.gateway.skipCache).toBe(true);
+        expect(options.gateway.cacheTtl).toBeUndefined();
     });
 });
 
