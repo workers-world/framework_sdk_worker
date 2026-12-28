@@ -13,6 +13,7 @@ import {
     matchesSlowComplexTrace,
     parseTraceSummaries,
     pickTraceExemplars,
+    shouldSkipOpsErrorGroup,
     waitHintOf,
 } from '../../src/observability/metric-cell.js';
 
@@ -167,5 +168,11 @@ describe('metric-cell', () => {
                 expect.objectContaining({ key: 'spans', value: 12 }),
             ]),
         );
+    });
+
+    it('R2 missing-key 与 default ai_run 视为噪声分组', () => {
+        expect(isNoisyErrorBurstMessage('The specified key does not exist.')).toBe(true);
+        expect(shouldSkipOpsErrorGroup('notify-worker', 'D1_ERROR: boom')).toBe(false);
+        expect(shouldSkipOpsErrorGroup('default', 'ai_run @cf/meta/foo')).toBe(true);
     });
 });
