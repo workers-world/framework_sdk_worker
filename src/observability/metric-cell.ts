@@ -484,6 +484,25 @@ export function isNoisyErrorBurstMessage(message: string): boolean {
     if (/^ai_run\s+@cf\/\S+\s+->\s+(rate_limited|error)\b/i.test(text)) {
         return true;
     }
+    if (/the specified key does not exist/i.test(text)) {
+        return true;
+    }
+    return false;
+}
+
+const AI_RUN_MESSAGE_RE = /^ai_run\s/i;
+
+/**
+ * Observability error 分组是否应跳过（Hard 噪声闸）。
+ * 含 message 指纹，以及 script=`default` 上的 Workers AI `ai_run`。
+ */
+export function shouldSkipOpsErrorGroup(script: string, message: string): boolean {
+    if (isNoisyErrorBurstMessage(message)) {
+        return true;
+    }
+    if (script.trim() === 'default' && AI_RUN_MESSAGE_RE.test(message.trim())) {
+        return true;
+    }
     return false;
 }
 

@@ -116,6 +116,8 @@ export default defineConfig({
         'observability/slim-platform-logs': 'src/observability/slim-platform-logs.ts',
         'observability/quality-sample': 'src/observability/quality-sample.ts',
         'observability/metric-cell': 'src/observability/metric-cell.ts',
+        'observability/ops-error-diagnosis': 'src/observability/ops-error-diagnosis.ts',
+        'observability/ops-error-repos': 'src/observability/ops-error-repos.ts',
         'observability/cf-agents': 'src/observability/cf-agents.ts',
         'mcp/index': 'src/mcp/index.ts',
         'mcp/types': 'src/mcp/types.ts',

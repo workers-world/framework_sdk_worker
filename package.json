@@ -1,6 +1,6 @@
 {
   "name": "framework_sdk_worker",
-  "version": "0.4.79",
+  "version": "0.4.80",
   "description": "Cloudflare Worker 公共基座 SDK",
   "type": "module",
   "scripts": {
@@ -419,6 +419,14 @@
     "./observability/metric-cell": {
       "import": "./dist/observability/metric-cell.js",
       "types": "./dist/observability/metric-cell.d.ts"
+    },
+    "./observability/ops-error-diagnosis": {
+      "import": "./dist/observability/ops-error-diagnosis.js",
+      "types": "./dist/observability/ops-error-diagnosis.d.ts"
+    },
+    "./observability/ops-error-repos": {
+      "import": "./dist/observability/ops-error-repos.js",
+      "types": "./dist/observability/ops-error-repos.d.ts"
     },
     "./observability/cf-agents": {
       "import": "./dist/observability/cf-agents.js",
