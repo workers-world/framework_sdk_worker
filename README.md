@@ -19,6 +19,52 @@ Cloudflare Worker 公共基座 SDK（npm 包 `@workers-world/framework_sdk_worke
 - **熔断（`framework_sdk_worker/resilience/circuit-breaker`）**：KV 版读改写非原子、读有秒级陈旧窗口，同为 best-effort；内存版阈值按 isolate 独立计数。
 - 各 client（notify / audit-log / id-generator / ai）对上游异常一律返回 `{ok:false, error}`，不抛裸异常；分页接口有页数上限。
 
+## 重试与熔断（`resilience/retry` + `circuit-breaker`）
+
+通用骨架在 SDK；业务只声明幂等与错误分类。不要引入 cockatiel / opossum 等进程内库——它们不知道 Queue `delaySeconds`、Workflow retries、isolate 无共享内存。
+
+分层（全链路只允许**一层**自动重试，避免 3×3×3 放大）：
+
+1. **平台层**：DO 运行时 `.retryable` 自动重试、Queue `max_retries`、Workflow `step.do` retries —— 应用层不要再包一层。
+2. **SDK 客户端层**：距依赖最近。`withRetry` 做请求内短退避。
+3. **编排层**：秒级以上走 Queue `delaySeconds` / Workflow delay / cron `nextAttemptAt`。
+4. **人闸**：admin retry、Intake 再建 Issue —— 不是自动框架。
+
+请求内 sleep 硬顶：**单次 delay ≤ 8s**（`DEFAULT_RETRY_CAP_MS`），默认整段墙钟 **~10s**（`DEFAULT_RETRY_WALL_BUDGET_MS`）。更长把 `RetryDecision` 交给 Queue/Workflow。`Retry-After` 超 cap 时截断后仍在请求内再试（与 GitHub 客户端历史行为一致）。
+
+```typescript
+import { withRetry, wrapRetryWithCircuit } from 'framework_sdk_worker/resilience/retry';
+import { classifyProviderError } from 'framework_sdk_worker/resilience/provider-error';
+
+await wrapRetryWithCircuit(
+  () => callUpstream(),
+  { name: 'llm-gateway' },
+  {
+    idempotent: true, // 写操作默认不重试；限流除外，或 retryWrite: true
+    provider: 'llm-gateway',
+  },
+);
+```
+
+约定：
+
+- 默认 `maxAttempts=3`（含首次）、指数退避 + **full jitter**、`capMs=8000`。
+- `idempotent` 默认 `false`：非幂等只重试 `rate_limit`。
+- 组合顺序：**Retry 在外、CircuitBreaker 在内**；`CircuitOpenError` 禁止再进 Retry。
+- 分类走 `classifyProviderError` / `RetryDecision`；`quota` / 永久 4xx / `7003` **不计熔断**。
+- 调用方已用 Queue 重试时，客户端 `maxAttempts: 1`。
+- 熔断默认 **连续失败 3 次 / 60s 半开**；`configureCircuit(name, { failureThreshold, recoveryTimeoutMs })` 可按依赖覆盖。每个下游用独立 `name`。
+
+熔断存储三档（调用方选，SDK 不绑 DO）：
+
+| 档 | API | 适用 |
+|---|---|---|
+| memory | `isCircuitOpen` / `recordCircuit*` | 请求路径挡本 isolate 风暴；阈值 ≈ `3 × isolate 数` |
+| kv | `isCircuitOpenKv` | 跨 isolate best-effort（llm-gateway） |
+| durable | `isCircuitOpenDurable` | cron 跨 invocation（R2/D1 适配器）；内存熔断在 cron 上无效 |
+
+半开：恢复窗口过后放行探针；探针失败立即重开。
+
 ## 日志规范
 
 规范入口是 `framework_sdk_worker/ops-error`（`createOpsLogger` / `reportOpsError`，带敏感字段脱敏 + 告警邮件）。`framework_sdk_worker/logger` 为轻量场景准备，内部同样过 `sanitizeForLog`。error/message 字段不脱敏（排障主载荷），但告警邮件侧截断封顶。
@@ -33,6 +79,9 @@ Cloudflare Worker 公共基座 SDK（npm 包 `@workers-world/framework_sdk_worke
 - `framework_sdk_worker/meta` — `GET /v1/meta` 运行时自述（SDK 版本构建时注入 + BUILD_* + 可选 Version Metadata）
 - **CLI（≥ 0.4.30）** — `workers-deploy-worker` / `workers-preview-worker`：仓内 `deploy:upload` / `preview:upload`，自动 wrangler ↔ `cf`（见 `cloudflare.config.ts`）；`WORKERS_DEPLOY_RUNTIME=wrangler|cf` 可覆盖
 - `framework_sdk_worker/http` — JSON 解析、错误响应、页面 meta 抓取（DoH 预检 + 每跳私网校验）
+- `framework_sdk_worker/resilience/retry` — 请求内 `withRetry` / `wrapRetryWithCircuit`（full jitter、幂等闸、可选熔断）
+- `framework_sdk_worker/resilience/circuit-breaker` — 熔断（memory / KV / durable）
+- `framework_sdk_worker/resilience/provider-error` — `RetryDecision` 分类
 - `framework_sdk_worker/r2` — R2 写入封装
 - `framework_sdk_worker/r2/gold-price` — 金价 R2 读取
 - `framework_sdk_worker/kv` — KV 去重

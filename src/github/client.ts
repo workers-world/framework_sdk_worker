@@ -6,6 +6,7 @@
  * opt-in（避免 5xx 歧义时重复创建资源）；写操作显式封装便于审计；错误带 HTTP 状态。
  */
 
+import { withRetry } from '../resilience/retry.js';
 import { createOctokit, GITHUB_API_VERSION, splitRepoFullName } from './octokit.js';
 import { probeRepoFileSha } from './repo-file-sha.js';
 
@@ -54,25 +55,48 @@ export async function ghFetchWithRetry(
     const { retryWrite, ...fetchInit } = init ?? {};
     const method = (fetchInit.method ?? 'GET').toUpperCase();
     const allowRetry = IDEMPOTENT_RETRY_METHODS.has(method) || retryWrite === true;
-    for (let attempt = 0; ; attempt++) {
-        try {
-            const resp = await ghFetch(token, url, fetchInit);
-            if (resp.ok || (resp.status < 500 && resp.status !== 429) || !allowRetry) {
-                return resp;
-            }
-            if (attempt < RETRY_DELAYS_MS.length) {
-                await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
-                continue;
-            }
-            return resp;
-        } catch (e) {
-            const msg = e instanceof Error ? e.message : String(e);
-            console.log(`event=github_api msg=fetch error url=${url} error=${msg}`);
-            if (!allowRetry || attempt >= RETRY_DELAYS_MS.length) {
-                return null;
-            }
-            await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
-        }
+    let lastResp: Response | null = null;
+    try {
+        return await withRetry(
+            async () => {
+                try {
+                    const resp = await ghFetch(token, url, fetchInit);
+                    lastResp = resp;
+                    if (resp.ok || (resp.status < 500 && resp.status !== 429) || !allowRetry) {
+                        return resp;
+                    }
+                    const err = new Error(`github HTTP ${resp.status}`) as Error & {
+                        status: number;
+                        headers: Record<string, string | undefined>;
+                    };
+                    err.status = resp.status;
+                    err.headers = {
+                        'retry-after': resp.headers.get('retry-after') ?? undefined,
+                    };
+                    throw err;
+                } catch (e) {
+                    if (e && typeof e === 'object' && 'status' in e) {
+                        throw e;
+                    }
+                    const msg = e instanceof Error ? e.message : String(e);
+                    console.log(`event=github_api msg=fetch error url=${url} error=${msg}`);
+                    lastResp = null;
+                    throw e instanceof Error ? e : new Error(msg);
+                }
+            },
+            {
+                maxAttempts: RETRY_DELAYS_MS.length + 1,
+                delaysMs: RETRY_DELAYS_MS,
+                capMs: 8000,
+                idempotent: allowRetry,
+                retryWrite: retryWrite === true,
+                provider: 'github',
+                isRetryable: () => allowRetry,
+                wallBudgetMs: 10_000,
+            },
+        );
+    } catch {
+        return lastResp;
     }
 }
 

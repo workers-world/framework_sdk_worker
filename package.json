@@ -240,6 +240,10 @@
       "import": "./dist/resilience/circuit-breaker.js",
       "types": "./dist/resilience/circuit-breaker.d.ts"
     },
+    "./resilience/retry": {
+      "import": "./dist/resilience/retry.js",
+      "types": "./dist/resilience/retry.d.ts"
+    },
     "./resilience/provider-error": {
       "import": "./dist/resilience/provider-error.js",
       "types": "./dist/resilience/provider-error.d.ts"

@@ -1,4 +1,4 @@
-import { sleep } from '../async/sleep.js';
+import { withRetry } from '../resilience/retry.js';
 import { normalizeFundCode } from './normalize-code.js';
 import { formatNavDate, parseDecimal, parsePct } from './parse-utils.js';
 import {
@@ -80,19 +80,13 @@ export async function fetchEastmoneyEstimateWithRetry(
     code: string,
     timeoutMs = DEFAULT_FUND_FETCH_TIMEOUT_MS,
 ): Promise<FundEstimate> {
-    let lastError: Error | null = null;
-    for (let attempt = 0; attempt <= FUND_TRANSIENT_RETRY_DELAYS_MS.length; attempt++) {
-        try {
-            return await fetchEastmoneyEstimate(code, timeoutMs);
-        } catch (e) {
-            const err = e instanceof Error ? e : new Error(String(e));
-            lastError = err;
-            const transient = (err as Error & { transient?: boolean }).transient === true;
-            if (!transient || attempt >= FUND_TRANSIENT_RETRY_DELAYS_MS.length) {
-                throw err;
-            }
-            await sleep(FUND_TRANSIENT_RETRY_DELAYS_MS[attempt]);
-        }
-    }
-    throw lastError ?? new Error('fundgz fetch failed');
+    return withRetry(() => fetchEastmoneyEstimate(code, timeoutMs), {
+        maxAttempts: FUND_TRANSIENT_RETRY_DELAYS_MS.length + 1,
+        delaysMs: FUND_TRANSIENT_RETRY_DELAYS_MS,
+        capMs: 8000,
+        idempotent: true,
+        isRetryable: (error) =>
+            error instanceof Error && (error as Error & { transient?: boolean }).transient === true,
+        wallBudgetMs: 60_000,
+    });
 }
