@@ -1,6 +1,6 @@
 {
   "name": "framework_sdk_worker",
-  "version": "0.4.82",
+  "version": "0.4.83",
   "description": "Cloudflare Worker 公共基座 SDK",
   "type": "module",
   "scripts": {
@@ -239,6 +239,10 @@
     "./resilience/circuit-breaker": {
       "import": "./dist/resilience/circuit-breaker.js",
       "types": "./dist/resilience/circuit-breaker.d.ts"
+    },
+    "./resilience/retry": {
+      "import": "./dist/resilience/retry.js",
+      "types": "./dist/resilience/retry.d.ts"
     },
     "./resilience/provider-error": {
       "import": "./dist/resilience/provider-error.js",

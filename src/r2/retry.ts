@@ -2,7 +2,7 @@
  * R2 瞬态错误重试（10043 ServiceUnavailable、10001 InternalError 等）。
  * 下游：gold-price-worker backfill / circuit-store 等热点 R2 路径。
  */
-import { sleep } from '../async/sleep.js';
+import { withRetry } from '../resilience/retry.js';
 
 export const DEFAULT_R2_RETRY_DELAYS_MS = [200, 500, 1000];
 
@@ -25,18 +25,13 @@ export async function withR2Retry<T>(
     fn: () => Promise<T>,
     delaysMs: number[] = DEFAULT_R2_RETRY_DELAYS_MS,
 ): Promise<T> {
-    let lastError: Error | null = null;
-    for (let attempt = 0; attempt <= delaysMs.length; attempt++) {
-        try {
-            return await fn();
-        } catch (e) {
-            const err = e instanceof Error ? e : new Error(String(e));
-            lastError = err;
-            if (!isRetryableR2Error(err) || attempt >= delaysMs.length) {
-                throw err;
-            }
-            await sleep(delaysMs[attempt]);
-        }
-    }
-    throw lastError ?? new Error('R2 operation failed');
+    return withRetry(fn, {
+        maxAttempts: delaysMs.length + 1,
+        delaysMs,
+        capMs: Math.max(1000, ...delaysMs, 1),
+        idempotent: true,
+        isRetryable: (error) => isRetryableR2Error(error),
+        provider: 'r2',
+        wallBudgetMs: 10_000,
+    });
 }

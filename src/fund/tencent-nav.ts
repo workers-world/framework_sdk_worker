@@ -3,7 +3,7 @@
  * 命名说明：模块沿用历史名 tencent-nav，实际数据源是 fundcomapi.tiantianfunds.com
  * （东方财富/天天基金，非腾讯）；导出名 fetchTencentNav 保持不变以兼容消费方。
  */
-import { sleep } from '../async/sleep.js';
+import { withRetry } from '../resilience/retry.js';
 import { normalizeFundCode } from './normalize-code.js';
 import { formatNavDate, parseDecimal, parsePct } from './parse-utils.js';
 import type { FundNav } from './types.js';
@@ -93,21 +93,16 @@ export async function fetchTencentNavWithRetry(
     code: string,
     timeoutMs = DEFAULT_FUND_FETCH_TIMEOUT_MS,
 ): Promise<FundNav> {
-    let lastError: Error | null = null;
-    for (let attempt = 0; attempt <= FUND_TRANSIENT_RETRY_DELAYS_MS.length; attempt++) {
-        try {
-            return await fetchTencentNav(code, timeoutMs);
-        } catch (e) {
-            const err = e instanceof Error ? e : new Error(String(e));
-            lastError = err;
-            const transient = (err as Error & { transient?: boolean }).transient === true;
-            if (!transient || attempt >= FUND_TRANSIENT_RETRY_DELAYS_MS.length) {
-                throw err;
-            }
-            await sleep(FUND_TRANSIENT_RETRY_DELAYS_MS[attempt]);
-        }
-    }
-    throw lastError ?? new Error('tencent fund fetch failed');
+    return withRetry(() => fetchTencentNav(code, timeoutMs), {
+        maxAttempts: FUND_TRANSIENT_RETRY_DELAYS_MS.length + 1,
+        delaysMs: FUND_TRANSIENT_RETRY_DELAYS_MS,
+        capMs: 8000,
+        idempotent: true,
+        isRetryable: (error) =>
+            error instanceof Error && (error as Error & { transient?: boolean }).transient === true,
+        // 单次 fetch 超时默认 10s；墙钟须覆盖三次尝试，避免超时后无法再试
+        wallBudgetMs: 60_000,
+    });
 }
 
 export async function fetchTencentNavBatch(

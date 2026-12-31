@@ -12,6 +12,7 @@ import {
     githubRetryDelayMs,
     isGithubRequestRetryable,
 } from '../resilience/provider-error.js';
+import { withRetry } from '../resilience/retry.js';
 
 const MAX_GITHUB_RETRIES = 3;
 const IDEMPOTENT_RETRY_METHODS = new Set(['GET', 'HEAD']);
@@ -66,26 +67,17 @@ export function createOctokit(token: string, options?: CreateOctokitOptions): Gi
     octokit.hook.wrap('request', async (request, opts) => {
         const method = String(opts.method ?? 'GET').toUpperCase();
         const allowRetry = IDEMPOTENT_RETRY_METHODS.has(method) || retryWrite;
-        for (let attempt = 0; ; attempt++) {
-            try {
-                return await request(opts);
-            } catch (error) {
-                const canRetry =
-                    allowRetry &&
-                    isGithubRequestRetryable(error, method) &&
-                    attempt < MAX_GITHUB_RETRIES;
-                if (!canRetry) {
-                    throw error;
-                }
-                const delay = githubRetryDelayMs(error, attempt);
-                if (delay > GITHUB_RETRY_DELAY_CAP_MS) {
-                    // 防御分支：githubRetryDelayMs 已封顶，正常不会超过；一旦上游改动导致
-                    // 超上限，放弃 sleep 直接抛出（交给调用方超时），避免 HTTP 路径挂死
-                    throw error;
-                }
-                await new Promise((r) => setTimeout(r, delay));
-            }
-        }
+        return withRetry(() => Promise.resolve(request(opts)), {
+            // 初始 1 次 + MAX_GITHUB_RETRIES 次重试（与历史行为一致）
+            maxAttempts: MAX_GITHUB_RETRIES + 1,
+            capMs: GITHUB_RETRY_DELAY_CAP_MS,
+            idempotent: allowRetry,
+            retryWrite,
+            provider: 'github',
+            isRetryable: (error) => allowRetry && isGithubRequestRetryable(error, method),
+            delayMs: ({ error, attempt }) => githubRetryDelayMs(error, attempt),
+            wallBudgetMs: GITHUB_RETRY_DELAY_CAP_MS * (MAX_GITHUB_RETRIES + 1) + 1_000,
+        });
     });
 
     return octokit;

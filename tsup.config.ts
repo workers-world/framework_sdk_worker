@@ -70,6 +70,7 @@ export default defineConfig({
         'email/sender-allowlist': 'src/email/sender-allowlist.ts',
         'email/probe': 'src/email/probe.ts',
         'resilience/circuit-breaker': 'src/resilience/circuit-breaker.ts',
+        'resilience/retry': 'src/resilience/retry.ts',
         'resilience/provider-error': 'src/resilience/provider-error/index.ts',
         'provider-adapter/index': 'src/provider-adapter/index.ts',
 

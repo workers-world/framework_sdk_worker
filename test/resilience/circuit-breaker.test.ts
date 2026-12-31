@@ -1,12 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type CircuitKv,
+    configureCircuit,
     isCircuitOpen,
+    isCircuitOpenDurable,
     isCircuitOpenKv,
     recordCircuitFailure,
+    recordCircuitFailureDurable,
     recordCircuitFailureKv,
     recordCircuitSuccess,
+    recordCircuitSuccessDurable,
     recordCircuitSuccessKv,
+    resetCircuitConfig,
+    shouldCountCircuitFailure,
 } from '../../src/resilience/circuit-breaker.js';
 import { makeFakeKv } from '../../src/test/fake-bindings.js';
 
@@ -105,6 +111,64 @@ describe('circuit-breaker', () => {
         vi.advanceTimersByTime(35_000);
         expect(isCircuitOpen(name)).toBe(false);
     });
+
+    it('honors per-name failure threshold', () => {
+        const name = 'test-custom-threshold';
+        configureCircuit(name, { failureThreshold: 2, recoveryTimeoutMs: 10_000 });
+        recordCircuitFailure(name);
+        expect(isCircuitOpen(name)).toBe(false);
+        recordCircuitFailure(name);
+        expect(isCircuitOpen(name)).toBe(true);
+        resetCircuitConfig(name);
+    });
+
+    it('does not count quota or permanent decisions', () => {
+        expect(
+            shouldCountCircuitFailure({
+                kind: 'quota',
+                retryable: true,
+                reason: 'neuron_4006',
+                action: 'defer_until',
+            }),
+        ).toBe(false);
+        expect(
+            shouldCountCircuitFailure({
+                kind: 'permanent',
+                retryable: false,
+                reason: 'http_404',
+                action: 'give_up',
+            }),
+        ).toBe(false);
+        expect(
+            shouldCountCircuitFailure({
+                kind: 'transient',
+                retryable: true,
+                reason: 'http_5xx',
+                action: 'retry',
+            }),
+        ).toBe(true);
+
+        const name = 'test-skip-quota';
+        recordCircuitFailure(name, {
+            kind: 'quota',
+            retryable: true,
+            reason: 'neuron_4006',
+            action: 'defer_until',
+        });
+        recordCircuitFailure(name, {
+            kind: 'quota',
+            retryable: true,
+            reason: 'neuron_4006',
+            action: 'defer_until',
+        });
+        recordCircuitFailure(name, {
+            kind: 'quota',
+            retryable: true,
+            reason: 'neuron_4006',
+            action: 'defer_until',
+        });
+        expect(isCircuitOpen(name)).toBe(false);
+    });
 });
 
 describe('circuit-breaker kv', () => {
@@ -190,5 +254,18 @@ describe('circuit-breaker kv', () => {
         await recordCircuitFailureKv(kv, name, 40_000);
         // 距最初失败 65s：窗口未被滑动，应转半开
         expect(await isCircuitOpenKv(kv, name, 65_000)).toBe(false);
+    });
+});
+
+describe('circuit-breaker durable', () => {
+    it('reuses the same state machine as KV', async () => {
+        const store = makeFakeKv();
+        const name = 'durable-open';
+        await recordCircuitFailureDurable(store, name, 0);
+        await recordCircuitFailureDurable(store, name, 0);
+        await recordCircuitFailureDurable(store, name, 0);
+        expect(await isCircuitOpenDurable(store, name, 0)).toBe(true);
+        await recordCircuitSuccessDurable(store, name);
+        expect(await isCircuitOpenDurable(store, name, 0)).toBe(false);
     });
 });
