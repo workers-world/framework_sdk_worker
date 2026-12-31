@@ -59,6 +59,7 @@ export default defineConfig({
         'agent/index': 'src/agent/index.ts',
         'io/index': 'src/io/index.ts',
         'workflow/index': 'src/workflow/index.ts',
+        'admin-batch-job/index': 'src/admin-batch-job/index.ts',
         'secrets/resolve': 'src/secrets/resolve.ts',
         'logger/index': 'src/logger/index.ts',
         'types/env': 'src/types/env.ts',

@@ -90,6 +90,7 @@ await wrapRetryWithCircuit(
 - `framework_sdk_worker/ai/direct` — env.AI 直连统一封装（Agent/tool-loop 场景；超时 + `{ok:false}` 契约 + AI Gateway 注入）
 - `framework_sdk_worker/logger` — 轻量日志（带脱敏）
 - `framework_sdk_worker/workflow` — step 输出契约（`workflowStepOk/Skip/Err` + 谓词）、CF 实例事件映射（`mapWorkflowInstanceEvent` / `cfTypeToWorkerIoType` / `createWorkflowStreamControl`，ns/source 参数化、taskId 接受 string|number）、Admin SSE（`createWorkflowSseStream` / `workflowEventSseResponse` / `noWorkflowInstanceResponse`）、`stepStages` 信封→阶段纯函数、映射后点分类型谓词
+- `framework_sdk_worker/admin-batch-job` — Admin 后台批量任务：`createAdminBatchJob` / `runAdminBatchJobSteps`（按条 `step.do`、跳过已处理 id）、注入 get/put 存储、`isAdminBatchJobStale`（默认约 2 分钟无进度）。Workflow 类仍由各 Worker 自己 export。
 - `framework_sdk_worker/intake` — sch1 Intake 组装与提交；通用 dedup 见 [docs/intake-dedup-conventions.md](./docs/intake-dedup-conventions.md)（desk 业务 key 由生产者显式 `dedupKey`）
 
 ### `/v1/meta` 接入

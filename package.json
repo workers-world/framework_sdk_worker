@@ -1,6 +1,6 @@
 {
   "name": "framework_sdk_worker",
-  "version": "0.4.83",
+  "version": "0.4.84",
   "description": "Cloudflare Worker 公共基座 SDK",
   "type": "module",
   "scripts": {
@@ -195,6 +195,10 @@
     "./workflow": {
       "import": "./dist/workflow/index.js",
       "types": "./dist/workflow/index.d.ts"
+    },
+    "./admin-batch-job": {
+      "import": "./dist/admin-batch-job/index.js",
+      "types": "./dist/admin-batch-job/index.d.ts"
     },
     "./secrets": {
       "import": "./dist/secrets/resolve.js",
